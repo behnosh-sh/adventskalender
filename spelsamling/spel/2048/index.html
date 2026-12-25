@@ -13,6 +13,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="../../css/samling.css?v=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@600&display=swap">
 <script src="../../js/samling.js?v=1"></script>
 <style>
   .matare { display: grid; grid-template-columns: repeat(3, 1fr); margin: 4px 0 14px; border: 1.5px solid var(--linje); }
@@ -32,8 +33,9 @@
     max-width: 440px;
     margin: 0 auto 16px;
     aspect-ratio: 1;
-    border: 1.5px solid var(--linje);
-    background: rgba(10, 30, 60, .25);
+    border-radius: 20px;
+    background: #2C4A6E;
+    box-shadow: 0 4px 0 rgba(0,0,0,.25), 0 10px 30px rgba(0,0,0,.25);
     touch-action: none;
     user-select: none;
     -webkit-user-select: none;
@@ -45,41 +47,40 @@
     height: var(--ruta);
     left: calc(var(--mellan) + var(--x) * (var(--ruta) + var(--mellan)));
     top: calc(var(--mellan) + var(--y) * (var(--ruta) + var(--mellan)));
-    border-radius: 6px;
+    border-radius: 10px;
   }
-  .yta { border: 1px dashed rgba(234, 242, 255, .3); }
+  .yta { background: rgba(255,255,255,.1); }
   .bricka {
     display: flex;
     align-items: center;
     justify-content: center;
-    border: 1.5px solid var(--linje);
-    font: 600 12cqw/1 var(--mono);
+    font: 600 13cqw/1 "Work Sans", system-ui, sans-serif;
     font-variant-numeric: tabular-nums;
-    color: var(--linje);
+    color: #2F4A3A;
     transition: left 70ms ease-out, top 70ms ease-out;
     z-index: 1;
   }
-  .bricka.s3 { font-size: 9.5cqw; }
-  .bricka.s4 { font-size: 7.4cqw; }
-  .bricka.s5 { font-size: 6cqw; }
+  .bricka.s3 { font-size: 10.5cqw; }
+  .bricka.s4 { font-size: 8cqw; }
+  .bricka.s5 { font-size: 6.5cqw; }
   .bricka.ny { animation: fram .12s ease-out 50ms backwards; }
   .bricka.ihop { z-index: 2; animation: pop .14s ease-out 50ms backwards; }
   @keyframes fram { from { transform: scale(0); } to { transform: scale(1); } }
   @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.15); } 100% { transform: scale(1); } }
 
-  /* Brickorna går från tunn linje till ifylld, och de största blir gula som överstrykningspenna. */
-  .v2 { background: transparent; }
-  .v4 { background: rgba(234,242,255,.1); }
-  .v8 { background: rgba(234,242,255,.2); }
-  .v16 { background: rgba(234,242,255,.3); }
-  .v32 { background: rgba(234,242,255,.42); }
-  .v64 { background: rgba(234,242,255,.6); color: #1F4E8C; }
-  .v128 { background: #EAF2FF; color: #1F4E8C; }
-  .v256 { background: #CFE2FF; color: #1F4E8C; }
-  .v512 { background: #A9C9F5; color: #1F4E8C; }
-  .v1024 { background: #FFE7A3; color: #1F4E8C; border-color: #FFE7A3; }
-  .v2048 { background: #FFD66B; color: #1F4E8C; border-color: #FFD66B; box-shadow: 0 0 16px 3px rgba(255,214,107,.6); }
-  .vstor { background: #FFFFFF; color: #1F4E8C; box-shadow: 0 0 18px 4px rgba(255,231,163,.8); }
+  /* Färdigbyggt: brickorna i kalenderns färger, från snö via granar och lampor till guld. */
+  .v2 { background: #FFFFFF; }
+  .v4 { background: #EEF3FA; }
+  .v8 { background: #C7E2CF; }
+  .v16 { background: #8FD3A8; }
+  .v32 { background: #5FAF7E; color: #fff; }
+  .v64 { background: #3E8A5E; color: #fff; }
+  .v128 { background: #F6D66B; }
+  .v256 { background: #F0A35E; }
+  .v512 { background: #E0675A; color: #fff; }
+  .v1024 { background: #B8463A; color: #fff; }
+  .v2048 { background: #FFD66B; box-shadow: 0 0 18px 4px rgba(255,214,107,.7); }
+  .vstor { background: #2F4A3A; color: #FFD66B; box-shadow: 0 0 18px 4px rgba(255,214,107,.7); }
 
   .slutlager {
     position: absolute;
@@ -90,7 +91,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    background: rgba(31, 78, 140, .92);
+    background: rgba(20, 35, 63, .78); border-radius: 20px;
     text-align: center;
     animation: tona .4s ease-out;
   }
