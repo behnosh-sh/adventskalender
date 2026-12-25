@@ -63,6 +63,13 @@
   .lampa { animation: blinka 3s ease-in-out infinite; }
   @keyframes blinka { 50% { opacity: .55; } }
 
+  /* Knappen till Spelsamlingen under granarna. */
+  .efterjul { display: block; width: max-content; margin: 20px auto 0; padding: 12px 26px; border-radius: 999px;
+    background: var(--glod); color: #14233F; font: 600 17px var(--text-typsnitt); text-decoration: none; text-align: center;
+    box-shadow: 0 4px 14px rgba(255,214,107,.3); }
+  .efterjul:hover { color: #14233F; filter: brightness(1.05); }
+  .efterjul small { display: block; font-size: 12px; font-weight: 400; opacity: .75; }
+
   @media (prefers-reduced-motion: reduce) {
     .gunga, .vand, .lampa, .idag .vand, .glod { animation: none !important; }
   }
@@ -76,6 +83,7 @@
     <a class="resultatlank" href="resultat/">Resultat</a>
   </header>
   <svg id="kalender" viewBox="0 0 390 620" role="list" aria-label="Luckor 1 till 24"></svg>
+  <a class="efterjul" href="spelsamling/">Efter Jul →<small>Spelsamling</small></a>
 </div>
 
 <script src="js/gemensam.js?v=6"></script>
