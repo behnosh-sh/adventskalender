@@ -1,0 +1,96 @@
+/* Spelsamlingen: vita linjer på blått ritpapper ("blueprint"). Alla sidor i spelsamling/ laddar bara den här filen. */
+@import url("https://fonts.googleapis.com/css2?family=Architects+Daughter&family=IBM+Plex+Mono:wght@400;600&display=swap");
+
+:root {
+  --papper: #1F4E8C;
+  --linje: #EAF2FF;
+  --dampad: #BFD4F2;
+  --svag: rgba(191, 212, 242, .5);
+  --markering: #FFE7A3;
+  --hand: "Architects Daughter", "Comic Sans MS", cursive;
+  --mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html {
+  background-color: var(--papper);
+  background-image:
+    linear-gradient(rgba(255,255,255,.18) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.18) 1px, transparent 1px),
+    linear-gradient(rgba(255,255,255,.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,.07) 1px, transparent 1px);
+  background-size: 60px 60px, 60px 60px, 12px 12px, 12px 12px;
+}
+/* Sidan visas först när kodlåset har släppt in (js/samling.js). */
+html.last body { visibility: hidden; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--linje);
+  font-family: var(--mono);
+  font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.spalt {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: max(20px, env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+}
+
+.topp { display: flex; justify-content: space-between; align-items: center; font-size: 13px; color: var(--dampad); }
+.topp a { color: var(--dampad); text-decoration: none; padding: 6px 0; }
+.topp a:hover { color: var(--linje); }
+
+h1 { font: 400 36px/1.1 var(--hand); margin: 8px 0 2px; letter-spacing: .5px; }
+.undertext { margin: 0 0 18px; font-size: 11px; letter-spacing: .12em; color: var(--dampad); text-transform: uppercase; }
+h2.avsnitt { display: flex; justify-content: space-between; margin: 22px 0 8px; font: 600 11px var(--mono); letter-spacing: .12em; color: var(--dampad); text-transform: uppercase; }
+
+a { color: var(--linje); }
+
+/* Knappar: ritade rektanglar. */
+.knapp {
+  display: block;
+  width: 100%;
+  padding: 13px 16px;
+  border: 1.5px solid var(--linje);
+  border-radius: 4px;
+  background: rgba(234, 242, 255, .08);
+  color: var(--linje);
+  font: 600 14px var(--mono);
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+.knapp:hover { background: rgba(234, 242, 255, .16); }
+.knapp:active { transform: translateY(1px); }
+.knapp.fylld { background: var(--linje); color: var(--papper); }
+.knapp.diskret { width: auto; margin: 0 auto; border: 0; background: none; color: var(--dampad); text-decoration: underline; text-transform: none; letter-spacing: 0; font-weight: 400; }
+.knapp:focus-visible, a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible {
+  outline: 2px dashed var(--markering);
+  outline-offset: 3px;
+}
+
+/* Ritad ruta (kort, regler). */
+.ram { border: 1.5px solid var(--linje); padding: 14px; }
+
+details.regler { margin-top: 18px; border: 1.5px solid var(--linje); }
+details.regler > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; font: 400 18px var(--hand); }
+details.regler > summary::-webkit-details-marker { display: none; }
+details.regler > summary::after { content: "+"; font: 400 20px var(--mono); color: var(--dampad); }
+details.regler[open] > summary::after { content: "–"; }
+details.regler ol { margin: 0; padding: 0 16px 14px 34px; line-height: 1.55; font-size: 13px; color: var(--linje); }
+
+/* Fråga-ruta i stället för confirm(). */
+.fraga-bakgrund { position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(10, 30, 60, .6); }
+.fraga { width: 100%; max-width: 340px; padding: 18px; background: var(--papper); border: 1.5px solid var(--linje); box-shadow: 0 10px 30px rgba(0,0,0,.4); }
+.fraga h2 { margin: 0 0 6px; font: 400 22px var(--hand); }
+.fraga p { margin: 0 0 16px; font-size: 13px; color: var(--dampad); line-height: 1.5; }
+.fraga .knapp + .knapp { margin-top: 10px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
