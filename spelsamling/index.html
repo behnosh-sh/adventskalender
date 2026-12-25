@@ -28,18 +28,24 @@
   .las .fel { margin: 10px 0 0; min-height: 1.4em; color: var(--markering); font-size: 13px; }
 
   /* Egna ritningar: tre per rad. */
-  .ritningar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .ritningar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .ritning { display: flex; flex-direction: column; aspect-ratio: 1 / 1.12; border: 1.5px solid var(--linje); color: var(--linje); text-decoration: none; background: rgba(31,78,140,.4); transition: background .15s, transform .15s; }
   a.ritning:hover { background: rgba(234,242,255,.08); }
   a.ritning:active { transform: scale(.97); }
   .ritning svg { flex: 1; width: 100%; min-height: 0; }
+  .ritning .bild { flex: 1; display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .ritning .bild svg { width: 100%; height: 100%; }
+  .ritning b { font-size: 17px !important; }
+  .ritning i { font-size: 10px !important; }
+  .pagang { margin: 14px 0 0; padding: 10px 12px; border: 1.5px dashed var(--svag); font-size: 12px; line-height: 1.6; color: var(--dampad); }
+  .pagang b { display: block; font: 400 16px var(--hand); color: var(--linje); margin-bottom: 2px; }
   .ritning .fot { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; padding: 4px 6px; border-top: 1px solid var(--dampad); }
   .ritning b { font: 400 14px var(--hand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
   .ritning i { font: normal 9px var(--mono); color: var(--dampad); white-space: nowrap; }
   .ritning.skiss { border-style: dashed; opacity: .45; }
 
   /* Rita fram linjerna när sidan öppnas. */
-  .ritning svg * { stroke-dasharray: 400; stroke-dashoffset: 400; animation: rita 1.1s ease-out forwards; }
+  .ritning > svg * { stroke-dasharray: 400; stroke-dashoffset: 400; animation: rita 1.1s ease-out forwards; }
   .ritning.skiss svg * { animation: none; stroke-dashoffset: 0; stroke-dasharray: 4 3; }
   @keyframes rita { to { stroke-dashoffset: 0; } }
 
@@ -80,6 +86,7 @@
   <div id="innehall" hidden>
     <h2 class="avsnitt"><span>Egna ritningar</span><span id="raknare"></span></h2>
     <div class="ritningar" id="ritningar"></div>
+    <p class="pagang" id="pagang"></p>
 
     <h2 class="avsnitt"><span>Externa delar · länkar</span><span>↗</span></h2>
     <div class="lista" id="lankar"></div>
@@ -103,7 +110,7 @@
         var b = Samling.lasa('samling-2048-bast', null);
         return b && b.poang ? b.poang.toLocaleString('sv-SE') + ' p' : '';
       },
-      ritning: rutor(4, 4, 18, 14, 16, 13, 2) },
+      farg: farg2048() },
     { namn: 'Minesweeper', ritning: rutor(5, 5, 20, 12, 13, 13, 0) + '<circle cx="59" cy="45" r="4" ' + S + '/>' },
     { namn: 'Minisudoku', ritning: '<rect x="22" y="14" width="60" height="60" ' + S + ' stroke-width="2"/>' + sudokuLinjer() },
     { namn: 'Snake', ritning: '<path d="M20 64 H42 V44 H64 V24 H84 V30 H70 V50 H48 V70 H20Z" ' + S + '/>' },
@@ -125,6 +132,18 @@
     { namn: 'Wikispeedruns', sajt: 'wikispeedruns.com', adress: 'https://wikispeedruns.com/play/quick_play' },
     { namn: 'Wikitrivia', sajt: 'wikitrivia', adress: 'https://wikitrivia.tomjwatson.com/daily' }
   ];
+
+  function farg2048() {
+    var v = [2, 4, 0, 8, 0, 16, 2, 0, 32, 64, 128, 4, 256, 512, 1024, 2048];
+    var f = { 0: 'rgba(255,255,255,.1)', 2: '#FFFFFF', 4: '#EEF3FA', 8: '#C7E2CF', 16: '#8FD3A8', 32: '#5FAF7E', 64: '#3E8A5E', 128: '#F6D66B', 256: '#F0A35E', 512: '#E0675A', 1024: '#B8463A', 2048: '#FFD66B' };
+    var ut = '<rect width="100" height="100" rx="10" fill="#2C4A6E"/>';
+    v.forEach(function (x, i) {
+      var c = i % 4, r = Math.floor(i / 4);
+      ut += '<rect x="' + (5 + c * 23.5) + '" y="' + (5 + r * 23.5) + '" width="20" height="20" rx="3" fill="' + f[x] + '"/>';
+      if (x) ut += '<text x="' + (15 + c * 23.5) + '" y="' + (18.5 + r * 23.5) + '" text-anchor="middle" font-family="Work Sans, sans-serif" font-weight="600" font-size="' + (x < 100 ? 9 : x < 1000 ? 7 : 5.5) + '" fill="' + (x >= 32 && x <= 64 || x >= 512 && x <= 1024 ? '#fff' : '#2F4A3A') + '">' + x + '</text>';
+    });
+    return ut;
+  }
 
   function rutor(kol, rad, x0, y0, steg, sida, rund) {
     var ut = '';
@@ -158,13 +177,16 @@
     var ruta = $('ritningar');
     ruta.textContent = '';
     var klara = 0;
+    var kommande = [];
     SPEL.forEach(function (sp) {
       var byggd = !!sp.adress;
-      if (byggd) klara++;
+      if (!byggd) { kommande.push(sp.namn); return; }
+      klara++;
       var r = el(byggd ? 'a' : 'div', 'ritning' + (byggd ? '' : ' skiss'));
       if (byggd) r.href = sp.adress;
       else r.setAttribute('aria-label', sp.namn + ', under konstruktion');
-      r.innerHTML = '<svg viewBox="0 0 104 88" aria-hidden="true">' + sp.ritning + '</svg>';
+      r.innerHTML = sp.farg ? '<div class="bild"><svg viewBox="0 0 100 100" aria-hidden="true">' + sp.farg + '</svg></div>'
+        : '<svg viewBox="0 0 104 88" aria-hidden="true">' + sp.ritning + '</svg>';
       var fot = el('div', 'fot');
       fot.appendChild(el('b', null, sp.namn));
       var bast = byggd && sp.bast ? sp.bast() : '';
@@ -172,7 +194,10 @@
       r.appendChild(fot);
       ruta.appendChild(r);
     });
-    var kvar = SPEL.length - klara;
+    var kvar = kommande.length;
+    $('pagang').hidden = !kvar;
+    $('pagang').innerHTML = '<b>På ritbordet</b>';
+    $('pagang').appendChild(document.createTextNode(kommande.join(' · ')));
     $('raknare').textContent = klara + ' klar' + (klara === 1 ? '' : 'a') + (kvar ? ' · ' + kvar + ' på gång' : '');
     $('undertext').textContent = 'Ritningar · ' + klara + ' spel · ' + LANKAR.length + ' länkar';
   }

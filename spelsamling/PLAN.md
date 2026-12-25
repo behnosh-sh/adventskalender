@@ -7,7 +7,8 @@ Kort lista över beslut och status. Bara det som gäller nu, ingen historik.
 - PWA: kan läggas till på hemskärmen och fungerar offline (`sw.js`, höj `VERSION` när filer ändras).
 - Kodlås: samma kod som i kalendern, kontrolleras mot familjens ark (åtgärden `vem`). Scriptet ändras inte.
 - Resultat sparas bara i telefonen, nycklar `samling-…`. Avslutade partier loggas i `samling-resultat` med datum, spel och bana.
-- Stil: blueprint (vita linjer på blått rutpapper). Färdiga spel heldragna, kommande som streckade skisser.
+- Stil: blueprint runt omkring (rutpapper, rubriker, mätare, knappar). Själva spelen i färg som i kalendern.
+- Startsidan: bara byggda spel får kort (två per rad, färgbild). Kommande spel står på en rad, "På ritbordet".
 - Spel utan tidsgräns och utan datum. Inga dagliga banor om inget annat beslutas per spel.
 - Länkspel: bara länkar, bock "i dag" när man tryckt på länken (byts vid midnatt i telefonens tidszon).
 - Överraskningar i spelen beskrivs inte i reglerna.
