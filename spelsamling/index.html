@@ -29,15 +29,13 @@
   .las .fel { margin: 10px 0 0; min-height: 1.4em; color: var(--markering); font-size: 13px; }
 
   /* Egna ritningar: tre per rad. */
-  .ritningar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .ritningar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .ritning { display: flex; flex-direction: column; aspect-ratio: 1 / 1.12; border: 1.5px solid var(--linje); color: var(--linje); text-decoration: none; background: rgba(31,78,140,.4); transition: background .15s, transform .15s; }
   a.ritning:hover { background: rgba(234,242,255,.08); }
   a.ritning:active { transform: scale(.97); }
   .ritning svg { flex: 1; width: 100%; min-height: 0; }
-  .ritning .bild { flex: 1; display: flex; align-items: center; justify-content: center; padding: 14px; }
+  .ritning .bild { flex: 1; display: flex; align-items: center; justify-content: center; padding: 8px; }
   .ritning .bild svg { width: 100%; height: 100%; }
-  .ritning b { font-size: 17px !important; }
-  .ritning i { font-size: 10px !important; }
   .pagang { margin: 14px 0 0; padding: 10px 12px; border: 1.5px dashed var(--svag); font-size: 12px; line-height: 1.6; color: var(--dampad); }
   .pagang b { display: block; font: 400 16px var(--hand); color: var(--linje); margin-bottom: 2px; }
   .ritning .fot { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; padding: 4px 6px; border-top: 1px solid var(--dampad); }
@@ -123,7 +121,7 @@
     { namn: 'Minisudoku', ritning: '<rect x="22" y="14" width="60" height="60" ' + S + ' stroke-width="2"/>' + sudokuLinjer() },
     { namn: 'Memory', adress: 'spel/memory/', bast: function () {
         var b = Samling.lasa('samling-memory-bast', null);
-        return b && b.med ? b.med.drag + ' drag' : b && b.utan ? b.utan.drag + ' drag utan avbrott' : '';
+        return b && b.med ? b.med.drag + ' drag' : b && b.utan ? b.utan.drag + ' drag' : '';
       },
       farg: fargMemory() },
     { namn: 'Labyrinten', ritning: '<path d="M20 14H84V74H20Z M36 14V44 M52 30H76 M60 30V60 M36 60H60" ' + S + '/>' },
