@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="sv" class="last">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Snake · Spelsamling</title>
+<meta name="theme-color" content="#1F4E8C">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../ikoner/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../css/samling.css?v=1">
+<script src="../../js/samling.js?v=1"></script>
+<style>
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); margin: 4px 0 14px; border: 1.5px solid var(--linje); }
+  .matare div { padding: 6px 8px; text-align: center; }
+  .matare div + div { border-left: 1px solid var(--dampad); }
+  .matare span { display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dampad); }
+  .matare b { display: block; font: 600 22px var(--mono); font-variant-numeric: tabular-nums; }
+  .matare .nytt b { color: var(--markering); }
+
+  /* Spelplanen: kvadratisk canvas i kalenderns färger. Svep var som helst på den. */
+  .bana {
+    container-type: inline-size;
+    position: relative;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto 16px;
+    aspect-ratio: 1;
+    border-radius: 20px;
+    background: #1C3156;
+    box-shadow: 0 4px 0 rgba(0,0,0,.25), 0 10px 30px rgba(0,0,0,.25);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
+  }
+  .bana canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lager {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    background: rgba(20, 35, 63, .66);
+    text-align: center;
+    pointer-events: none;
+    animation: tona .35s ease-out;
+  }
+  .lager.ljus { background: rgba(20, 35, 63, .35); }
+  .lager b { font: 400 10cqw var(--hand); }
+  .lager span { font-size: 4.5cqw; color: var(--dampad); }
+  @keyframes tona { from { opacity: 0; } to { opacity: 1; } }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <div class="topp"><a href="../../">← Spelsamling</a><span>Ritning nr 02</span></div>
+  <h1>Snake</h1>
+  <p class="undertext">Ingen tidsgräns</p>
+
+  <div class="matare">
+    <div><span>Längd</span><b id="langd">3</b></div>
+    <div id="bastRuta"><span>Bäst</span><b id="bast">–</b></div>
+    <div><span>Tid</span><b id="tid">0:00</b></div>
+  </div>
+
+  <div class="bana" id="bana" role="application" aria-label="Spelplan. Svep eller använd piltangenterna för att styra ormen.">
+    <canvas id="duk"></canvas>
+  </div>
+
+  <button class="knapp" id="nytt" type="button">Nytt spel</button>
+
+  <details class="regler">
+    <summary>Så spelar du</summary>
+    <ol>
+      <li>Svep på spelplanen för att svänga (eller använd piltangenterna). Du kan hålla fingret kvar och svepa vidare åt nya håll.</li>
+      <li>Ät det som dyker upp. Ormen blir en bit längre och lite snabbare för varje bit.</li>
+      <li>Ingen tidsgräns. Kör du in i kanten eller i dig själv är partiet slut.</li>
+      <li>Lämnar du appen pausas spelet. Tryck på planen för att fortsätta. Din bästa längd sparas.</li>
+    </ol>
+  </details>
+</main>
+
+<script>
+(function () {
+  var STORLEK = 15;
+  var START_LANGD = 3;
+  var NYCKEL = 'samling-snake';            // pågående parti
+  var BAST_NYCKEL = 'samling-snake-bast';  // { v, langd, tid, datum }
+  var LOGG_NYCKEL = 'samling-resultat';    // alla avslutade partier, samma logg som 2048
+
+  // Millisekunder per steg: börjar på 160 som i kalendern och blir 1,9 ms snabbare per bit,
+  // ner till 90 vid längd 40 (en fjärdedel lugnare än kalenderns 70, eftersom det inte finns någon tidsgräns).
+  function stegTid(langd) { return Math.max(90, 160 - 1.9 * (langd - START_LANGD)); }
+
+  // Det ormen äter byts varje månad efter telefonens datum. December har kalenderns julgranskula (ritas).
+  var TEMA = ['❄️', '☕', '🌷', '🌱', '🐝', '🍓', '🍦', '🦞', '🍎', '🎃', '🍄', 'kula'];
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  function tidText(ms) {
+    var sek = Math.floor(ms / 1000);
+    return Math.floor(sek / 60) + ':' + ('0' + sek % 60).slice(-2);
+  }
+  // Längre är bättre, vid lika den som kom dit först.
+  function battre(a, b) { return !b || !b.langd || a.langd > b.langd || (a.langd === b.langd && a.tid < b.tid); }
+
+  // ===== Tillstånd =====
+  // Partiet sparas när ormen äter, varje sekund och när man lämnar appen. Slumpen återskapas
+  // genom att dra lika många tal ur partiets frö som förra gången.
+  // s: { v, fro, drag, tema, orm: [[x, y]] huvud först, riktning, mat, tid, tidVidSista, igang, slut, start }
+  var s, slump;
+  var ko = [];          // svängar som väntar på nästa steg
+  var pausad = false;   // ett parti som har börjat men står still (appen lämnad eller sidan omladdad)
+  var bast = Samling.lasa(BAST_NYCKEL, null) || { v: Samling.DATAVERSION, langd: 0, tid: 0, datum: null };
+  var nyttBast = false;
+
+  function sparaParti() { Samling.spara(NYCKEL, s); }
+  function dra() { s.drag++; return slump(); }
+
+  function nyttParti() {
+    var fro = 'snake-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e9).toString(36);
+    var y = Math.floor(STORLEK / 2);
+    s = {
+      v: Samling.DATAVERSION, fro: fro, drag: 0, tema: TEMA[new Date().getMonth()],
+      orm: [[4, y], [3, y], [2, y]], riktning: 'hoger', mat: null,
+      tid: 0, tidVidSista: 0, igang: false, slut: null, start: Samling.idag()
+    };
+    slump = skapaSlump(fro);
+    ko = [];
+    pausad = false;
+    nyttBast = false;
+    s.mat = nastaMat();
+    sparaParti();
+  }
+
+  function aterstall(sparat) {
+    s = sparat;
+    slump = skapaSlump(s.fro);
+    for (var i = 0; i < s.drag; i++) slump();
+    ko = [];
+    pausad = !!(s.igang && !s.slut);
+    nyttBast = false;
+  }
+
+  // Slumpgenerator med frö (samma som i kalendern: cyrb53-hash + mulberry32).
+  function hashStrang(str) {
+    var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (var i = 0; i < str.length; i++) {
+      var c = str.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 2654435761);
+      h2 = Math.imul(h2 ^ c, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (h2 ^ h1) >>> 0;
+  }
+  function skapaSlump(fro) {
+    var a = hashStrang(String(fro));
+    return function () {
+      a = (a + 0x6d2b79f5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function upptagen(x, y) {
+    return s.orm.some(function (d) { return d[0] === x && d[1] === y; });
+  }
+
+  // Nästa bit: en slumpad ruta som ormen inte ligger på.
+  function nastaMat() {
+    if (s.orm.length >= STORLEK * STORLEK) return null;
+    for (;;) {
+      var x = Math.floor(dra() * STORLEK), y = Math.floor(dra() * STORLEK);
+      if (!upptagen(x, y)) return [x, y];
+    }
+  }
+
+  function langd() { return s.orm.length; }
+
+  var RIKTNINGAR = { upp: [0, -1], ner: [0, 1], vanster: [-1, 0], hoger: [1, 0] };
+  var MOTSATT = { upp: 'ner', ner: 'upp', vanster: 'hoger', hoger: 'vanster' };
+
+  function steg() {
+    if (ko.length) s.riktning = ko.shift();
+    var d = RIKTNINGAR[s.riktning], huvud = s.orm[0];
+    var nx = huvud[0] + d[0], ny = huvud[1] + d[1];
+    var ater = s.mat && nx === s.mat[0] && ny === s.mat[1];
+    if (nx < 0 || ny < 0 || nx >= STORLEK || ny >= STORLEK) return slut('kant');
+    // Svansen flyttar sig samma steg, så den rutan är ledig om ormen inte äter.
+    var kropp = ater ? s.orm : s.orm.slice(0, -1);
+    for (var i = 0; i < kropp.length; i++) if (kropp[i][0] === nx && kropp[i][1] === ny) return slut('sig');
+    s.orm.unshift([nx, ny]);
+    if (ater) {
+      s.tidVidSista = s.tid;
+      s.mat = nastaMat();
+      uppdateraBast();
+      sparaParti();
+      if (!s.mat) return slut('full');
+    } else {
+      s.orm.pop();
+    }
+  }
+
+  function uppdateraBast() {
+    var res = { langd: langd(), tid: Math.round(s.tidVidSista) };
+    if (langd() > START_LANGD && battre(res, bast)) {
+      bast = { v: Samling.DATAVERSION, langd: res.langd, tid: res.tid, datum: Samling.idag() };
+      Samling.spara(BAST_NYCKEL, bast);
+      nyttBast = true;
+    }
+  }
+
+  function slut(orsak) {
+    s.slut = orsak;
+    s.igang = false;
+    loggaResultat();
+    sparaParti();
+    ritaOm();
+    ritaLager();
+    ritaMatare();
+  }
+
+  // Avslutade partier sparas med datum, spel och bana, så att de kan delas om topplistor kommer senare.
+  function loggaResultat() {
+    var logg = Samling.lasa(LOGG_NYCKEL, []);
+    logg.push({ v: Samling.DATAVERSION, spel: 'snake', datum: Samling.idag(), bana: s.fro, langd: langd(), tid: Math.round(s.tidVidSista), orsak: s.slut });
+    if (logg.length > 500) logg = logg.slice(-500);
+    Samling.spara(LOGG_NYCKEL, logg);
+  }
+
+  // ===== Spelloopen =====
+  // Varje start har sin egen loop. En gammal loop som fortfarande har en bildruta på gång slutar direkt.
+  var forraTid = null, loopNr = 0, ackumulerat = 0, senastSparat = 0;
+  function loop(nr, nu) {
+    if (nr !== loopNr || !s.igang || s.slut || pausad) return;
+    if (forraTid == null) forraTid = nu;
+    // Högst 100 ms per bildruta, så att ett hack inte blir ett hopp.
+    var dt = Math.min(100, nu - forraTid);
+    forraTid = nu;
+    s.tid += dt;
+    ackumulerat += dt;
+    var t = stegTid(langd());
+    while (ackumulerat >= t && !s.slut) {
+      ackumulerat -= t;
+      steg();
+      t = stegTid(langd());
+    }
+    if (s.slut) return;
+    if (s.tid - senastSparat >= 1000) { senastSparat = s.tid; sparaParti(); }
+    ritaOm();
+    ritaMatare();
+    requestAnimationFrame(function (t) { loop(nr, t); });
+  }
+
+  function korIgang() {
+    s.igang = true;
+    pausad = false;
+    forraTid = null;
+    ackumulerat = 0;
+    senastSparat = s.tid;
+    var nr = ++loopNr;
+    sparaParti();
+    ritaLager();
+    requestAnimationFrame(function (t) { loop(nr, t); });
+  }
+
+  // Lämnar man appen (eller byter flik) stannar ormen och partiet sparas.
+  function pausa() {
+    if (!s || !s.igang || s.slut || pausad) return;
+    pausad = true;
+    ko = [];
+    loopNr++;
+    sparaParti();
+    ritaLager();
+  }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) pausa(); });
+  window.addEventListener('pagehide', pausa);
+  window.addEventListener('blur', pausa);
+
+  // ===== Styrning =====
+  function svang(r) {
+    if (!s || s.slut) return;
+    var vantar = !s.igang || pausad;
+    var sista = ko.length ? ko[ko.length - 1] : s.riktning;
+    if (r !== sista && r !== MOTSATT[sista] && ko.length < 2) ko.push(r);
+    if (vantar) korIgang();
+  }
+
+  var TANGENTER = {
+    ArrowLeft: 'vanster', ArrowRight: 'hoger', ArrowUp: 'upp', ArrowDown: 'ner',
+    a: 'vanster', d: 'hoger', w: 'upp', s: 'ner'
+  };
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.key === ' ' && s && (!s.igang || pausad) && !s.slut) { e.preventDefault(); korIgang(); return; }
+    var r = TANGENTER[e.key];
+    if (!r) return;
+    e.preventDefault();
+    svang(r);
+  });
+
+  // Svep: svängen görs så fort fingret har rört sig 18 px. Sedan räknas nästa svep från där fingret är,
+  // så att man kan styra vidare utan att lyfta.
+  var bana = $('bana');
+  var nere = null;
+  bana.addEventListener('pointerdown', function (e) {
+    nere = { x: e.clientX, y: e.clientY, id: e.pointerId, svepte: false };
+    try { bana.setPointerCapture(e.pointerId); } catch (fel) { /* ignorera */ }
+  });
+  bana.addEventListener('pointermove', function (e) {
+    if (!nere || e.pointerId !== nere.id) return;
+    var dx = e.clientX - nere.x, dy = e.clientY - nere.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) return;
+    nere.x = e.clientX;
+    nere.y = e.clientY;
+    nere.svepte = true;
+    if (Math.abs(dx) > Math.abs(dy)) svang(dx > 0 ? 'hoger' : 'vanster');
+    else svang(dy > 0 ? 'ner' : 'upp');
+  });
+  function slapp() { nere = null; }
+  // Ett tryck utan svep startar eller fortsätter: ormen åker vidare åt det håll den står.
+  bana.addEventListener('pointerup', function (e) {
+    var tryck = nere && e.pointerId === nere.id && !nere.svepte;
+    slapp();
+    if (tryck && s && !s.slut && (!s.igang || pausad)) korIgang();
+  });
+  bana.addEventListener('pointercancel', slapp);
+  // Hindrar att sidan scrollar eller zoomar när man sveper (äldre Safari bryr sig inte om touch-action).
+  bana.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+
+  // ===== Ritning =====
+  var duk = $('duk'), ctx = duk.getContext('2d');
+  var bredd = 0;
+
+  function anpassaStorlek() {
+    var b = bana.clientWidth, pr = window.devicePixelRatio || 1;
+    if (b === bredd && duk.width === Math.round(b * pr)) return;
+    bredd = b;
+    duk.width = duk.height = Math.round(b * pr);
+    ctx.setTransform(pr, 0, 0, pr, 0, 0);
+    ritaOm();
+  }
+
+  function rundRekt(x, y, b, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + b, y, x + b, y + h, r);
+    ctx.arcTo(x + b, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + b, y, r);
+    ctx.closePath();
+  }
+
+  // Kalenderns julgranskula.
+  function ritaKula(x, y, ruta) {
+    var cx = (x + 0.5) * ruta, cy = (y + 0.55) * ruta, R = ruta * 0.36;
+    ctx.save();
+    ctx.shadowColor = 'rgba(242,122,122,.6)';
+    ctx.shadowBlur = ruta * 0.4;
+    var g = ctx.createRadialGradient(cx - R * 0.35, cy - R * 0.4, R * 0.1, cx, cy, R);
+    g.addColorStop(0, '#F27A7A');
+    g.addColorStop(0.55, '#C8323A');
+    g.addColorStop(1, '#7E1A24');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#FFD66B';
+    ctx.fillRect(cx - R * 0.3, cy - R - R * 0.28, R * 0.6, R * 0.32);
+    ctx.fillStyle = 'rgba(255,255,255,.4)';
+    ctx.beginPath();
+    ctx.ellipse(cx - R * 0.38, cy - R * 0.4, R * 0.22, R * 0.12, -0.7, 0, 2 * Math.PI);
+    ctx.fill();
+  }
+
+  // Månadens bit: en emoji med ett svagt ljus bakom, så att den syns mot den mörka planen.
+  function ritaMat(x, y, ruta) {
+    if (s.tema === 'kula') return ritaKula(x, y, ruta);
+    var cx = (x + 0.5) * ruta, cy = (y + 0.5) * ruta;
+    ctx.save();
+    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, ruta * 0.6);
+    g.addColorStop(0, 'rgba(255,255,255,.22)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(cx - ruta, cy - ruta, ruta * 2, ruta * 2);
+    ctx.font = Math.round(ruta * 0.78) + 'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(s.tema, cx, cy + ruta * 0.05);
+    ctx.restore();
+  }
+
+  function ritaOm() {
+    if (!bredd || !s) return;
+    var ruta = bredd / STORLEK;
+    ctx.clearRect(0, 0, bredd, bredd);
+    // Rutmönster, svagt.
+    ctx.fillStyle = 'rgba(255,255,255,.035)';
+    for (var y = 0; y < STORLEK; y++) {
+      for (var x = (y % 2); x < STORLEK; x += 2) ctx.fillRect(x * ruta, y * ruta, ruta, ruta);
+    }
+    if (s.mat) ritaMat(s.mat[0], s.mat[1], ruta);
+
+    // Ormen: granfärgade bitar som blir ljusare mot svansen, huvudet mörkast med gul kant.
+    var n = s.orm.length, glapp = ruta * 0.08;
+    for (var i = n - 1; i >= 0; i--) {
+      var d = s.orm[i];
+      var t = n > 1 ? i / (n - 1) : 0;
+      ctx.fillStyle = i === 0 ? '#3E8A5E' : 'hsl(144, 38%, ' + (42 + 20 * t) + '%)';
+      rundRekt(d[0] * ruta + glapp, d[1] * ruta + glapp, ruta - 2 * glapp, ruta - 2 * glapp, ruta * 0.28);
+      ctx.fill();
+      // Fyll glappet mot nästa bit så att ormen hänger ihop.
+      if (i > 0) {
+        var f = s.orm[i - 1];
+        var mx = Math.min(d[0], f[0]), my = Math.min(d[1], f[1]);
+        if (d[0] !== f[0]) ctx.fillRect(mx * ruta + ruta - glapp * 2, my * ruta + glapp * 2, glapp * 4, ruta - glapp * 4);
+        else ctx.fillRect(mx * ruta + glapp * 2, my * ruta + ruta - glapp * 2, ruta - glapp * 4, glapp * 4);
+      }
+    }
+    var h = s.orm[0];
+    ctx.strokeStyle = s.slut === 'kant' || s.slut === 'sig' ? '#FF8A7A' : '#FFD66B';
+    ctx.lineWidth = Math.max(2, ruta * 0.1);
+    rundRekt(h[0] * ruta + glapp, h[1] * ruta + glapp, ruta - 2 * glapp, ruta - 2 * glapp, ruta * 0.28);
+    ctx.stroke();
+  }
+
+  function el(tagg, klass, text) {
+    var e = document.createElement(tagg);
+    if (klass) e.className = klass;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  var SLUTRUBRIK = { kant: 'Krock i kanten!', sig: 'Du åt dig själv!', full: 'Hela planen full!' };
+
+  function ritaLager() {
+    var lager = bana.querySelector('.lager');
+    if (lager) lager.remove();
+    var visa = null;
+    if (s.slut) {
+      visa = { rubrik: SLUTRUBRIK[s.slut], text: ['Längd ' + langd() + ' · ' + tidText(s.tidVidSista)] };
+      if (nyttBast) visa.text.push('Ditt bästa hittills!');
+    } else if (pausad) {
+      visa = { rubrik: 'Paus', text: ['Tryck eller svep för att fortsätta'] };
+    } else if (!s.igang) {
+      visa = { rubrik: '', text: ['Tryck eller svep för att börja'], ljus: true };
+    }
+    if (!visa) return;
+    lager = el('div', 'lager' + (visa.ljus ? ' ljus' : ''));
+    if (visa.rubrik) lager.appendChild(el('b', null, visa.rubrik));
+    visa.text.forEach(function (t) { lager.appendChild(el('span', null, t)); });
+    bana.appendChild(lager);
+  }
+
+  function ritaMatare() {
+    $('langd').textContent = String(langd());
+    $('bast').textContent = bast.langd ? String(bast.langd) : '–';
+    $('tid').textContent = tidText(s.tid);
+    $('bastRuta').classList.toggle('nytt', nyttBast);
+  }
+
+  function visaAllt() {
+    ritaOm();
+    ritaLager();
+    ritaMatare();
+  }
+
+  $('nytt').addEventListener('click', function () {
+    var igang = s && !s.slut && langd() > START_LANGD;
+    if (igang) pausa();
+    (igang ? Samling.fraga({ rubrik: 'Börja om?', text: 'Det pågående partiet försvinner. Din bästa längd finns kvar.', ja: 'Nytt spel' }) : Promise.resolve(true))
+      .then(function (ok) {
+        if (!ok) return;
+        if (s && !s.slut && langd() > START_LANGD) { s.slut = 'avbrutet'; loggaResultat(); }
+        loopNr++;
+        nyttParti();
+        visaAllt();
+      });
+  });
+
+  // ===== Start =====
+  var sparat = Samling.lasa(NYCKEL, null);
+  if (sparat && sparat.fro && sparat.orm && sparat.orm.length && !(sparat.slut && sparat.slut !== 'kant' && sparat.slut !== 'sig' && sparat.slut !== 'full')) aterstall(sparat);
+  else nyttParti();
+  window.addEventListener('resize', anpassaStorlek);
+  anpassaStorlek();
+  visaAllt();
+})();
+</script>
+</body>
+</html>
