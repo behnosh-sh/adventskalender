@@ -34,7 +34,7 @@
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 2.4cqw;
-    width: min(100%, 400px, calc((100svh - 230px) * 4 / 5));
+    width: min(100%, 400px, calc((100svh - 280px) * 4 / 5));
     margin: 0 auto 14px;
     touch-action: manipulation;
     user-select: none;
@@ -154,24 +154,23 @@
     .kortet .inre { transition: none; }
   }
 
-  /* Val under brädet: motiv och avbrott. Ritade rutor i rad, den valda är fylld. */
-  .val { margin: 16px 0 0; }
-  .val h2 { margin: 0 0 6px; font: 600 11px var(--mono); letter-spacing: .12em; color: var(--dampad); text-transform: uppercase; }
-  .rad { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1.5px solid var(--linje); }
-  .rad button {
-    padding: 9px 4px;
-    border: 0;
-    background: none;
-    color: var(--linje);
-    font: 600 12px var(--mono);
-    letter-spacing: .04em;
-    cursor: pointer;
+  /* Valen på en rad under mätarna: motiv som små rutor med bild, avbrott på/av. */
+  .valrad { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; margin: 0 0 8px; }
+  .valrad .grupp { display: flex; align-items: center; gap: 8px; }
+  .valrad .etikett { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dampad); }
+  .motiv { display: flex; gap: 5px; }
+  .motiv button {
+    width: 34px; height: 34px; padding: 0;
+    border: 1.5px solid rgba(234,242,255,.5); border-radius: 4px;
+    background: none; font-size: 18px; line-height: 1; cursor: pointer;
   }
-  .rad button + button { border-left: 1px solid var(--dampad); }
-  .rad button .bild { display: block; font-size: 20px; line-height: 1.2; }
-  .rad button[aria-pressed="true"] { background: var(--linje); color: var(--papper); }
-  .rad button:disabled { cursor: default; }
-  .val .not { min-height: 1.3em; margin: 6px 0 0; font-size: 12px; color: var(--dampad); }
+  .motiv button[aria-pressed="true"] { border-color: var(--linje); background: rgba(234,242,255,.2); box-shadow: 0 0 0 2px var(--markering); }
+  .paav { display: flex; border: 1.5px solid var(--linje); }
+  .paav button { padding: 7px 9px; border: 0; background: none; color: var(--linje); font: 600 11px var(--mono); cursor: pointer; }
+  .paav button + button { border-left: 1px solid var(--dampad); }
+  .paav button[aria-pressed="true"] { background: var(--linje); color: var(--papper); }
+  .not { margin: 8px 0 0; font-size: 12px; text-align: center; color: var(--dampad); }
+  .not:empty { display: none; }
 
   .knappar { margin-top: 16px; }
 </style>
@@ -187,24 +186,21 @@
     <div><span>Par</span><b id="par">0/9</b></div>
     <div id="bastRuta"><span>Bäst</span><b id="bast">–</b></div>
   </div>
+  <div class="valrad">
+    <div class="grupp"><span class="etikett">Motiv</span><div class="motiv" id="motivval"></div></div>
+    <div class="grupp"><span class="etikett">Avbrott</span>
+      <div class="paav" id="avbrottval">
+        <button type="button" data-pa="1">På</button>
+        <button type="button" data-pa="0">Av</button>
+      </div>
+    </div>
+  </div>
   <p class="tips" id="tips" aria-live="polite"></p>
 
   <div class="brade" id="brade" aria-label="Spelbräde med 20 kort"></div>
 
   <button class="knapp" id="nytt" type="button">Nytt spel</button>
-
-  <section class="val">
-    <h2>Motiv</h2>
-    <div class="rad" id="motivval"></div>
-  </section>
-  <section class="val">
-    <h2>Avbrott</h2>
-    <div class="rad" id="avbrottval">
-      <button type="button" data-pa="1">På</button>
-      <button type="button" data-pa="0">Av</button>
-    </div>
-    <p class="not" id="avbrottNot"></p>
-  </section>
+  <p class="not" id="avbrottNot"></p>
 
   <details class="regler">
     <summary>Så spelar du</summary>
@@ -433,8 +429,9 @@
       b.type = 'button';
       b.dataset.motiv = id;
       b.setAttribute('aria-pressed', String(id === mv.aktuell));
-      b.appendChild(el('span', 'bild', t.bild));
-      b.appendChild(document.createTextNode(t.namn));
+      b.textContent = t.bild;
+      b.setAttribute('aria-label', t.namn);
+      b.title = t.namn;
       rad.appendChild(b);
     });
     var pa = avbrottPa();
