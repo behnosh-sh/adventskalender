@@ -18,7 +18,7 @@ Kort lista över beslut och status. Bara det som gäller nu, ingen historik.
 | Spel | Status | Beslut |
 |---|---|---|
 | 2048 | Klar | Ingen tid. Överraskning vid 1024, 2048, 4096 … Bästa resultat och pågående parti sparas. |
-| Snake | Klar | Ingen tid, inga försök eller medaljer, ingen överraskning. Ny bana varje parti. Pausar själv när man lämnar appen (tryck för att fortsätta), pågående parti och bästa längd sparas. Fart 160 ms per steg, 1,9 ms snabbare per bit, högst 90 ms (nås vid längd 40). Det ormen äter byts varje månad efter telefonens datum och nämns inte i spelet: jan ❄️, feb ☕, mar 🌷, apr 🌱, maj 🐝, jun 🍓, jul 🍦, aug 🦞, sep 🍎, okt 🎃, nov 🍄, dec julgranskulan från kalendern. |
+| Snake | Klar | Ingen tid, inga försök eller medaljer, ingen överraskning. Ny bana varje parti. Tre storlekar: liten 15×15, mellan 20×20, stor 25×25 (byte startar nytt parti, valet sparas). Bästa längd sparas per storlek, kortet visar senast spelade storlek. Pausar själv när man lämnar appen (tryck för att fortsätta), pågående parti och bästa längd sparas. Fart 160 ms per steg, 1,9 ms snabbare per bit, högst 90 ms (nås vid längd 40). Det ormen äter byts varje månad efter telefonens datum och nämns inte i spelet: jan ❄️, feb ☕, mar 🌷, apr 🌱, maj 🐝, jun 🍓, jul 🍦, aug 🦞, sep 🍎, okt 🎃, nov 🍄, dec julgranskulan från kalendern. |
 | Minesweeper | Skiss | – |
 | Minisudoku | Skiss | – |
 | Memory | Skiss | – |

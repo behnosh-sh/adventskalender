@@ -56,6 +56,13 @@
   .lager b { font: 400 10cqw var(--hand); }
   .lager span { font-size: 4.5cqw; color: var(--dampad); }
   @keyframes tona { from { opacity: 0; } to { opacity: 1; } }
+
+  /* Val av storlek: tre ritade knappar i rad. */
+  .storlekar { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0 0 12px; border: 1.5px solid var(--linje); border-radius: 4px; overflow: hidden; }
+  .storlekar button { padding: 8px 4px; border: 0; background: none; color: var(--dampad); font: 600 12px var(--mono); letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .storlekar button + button { border-left: 1px solid var(--dampad); }
+  .storlekar button small { display: block; font-weight: 400; font-size: 10px; letter-spacing: 0; opacity: .8; }
+  .storlekar button[aria-pressed="true"] { background: var(--linje); color: var(--papper); }
 </style>
 </head>
 <body>
@@ -74,6 +81,11 @@
     <canvas id="duk"></canvas>
   </div>
 
+  <div class="storlekar" id="storlekar" role="group" aria-label="Storlek på planen">
+    <button type="button" data-storlek="15">Liten<small>15×15</small></button>
+    <button type="button" data-storlek="20">Mellan<small>20×20</small></button>
+    <button type="button" data-storlek="25">Stor<small>25×25</small></button>
+  </div>
   <button class="knapp" id="nytt" type="button">Nytt spel</button>
 
   <details class="regler">
@@ -82,17 +94,21 @@
       <li>Svep på spelplanen för att svänga (eller använd piltangenterna). Du kan hålla fingret kvar och svepa vidare åt nya håll.</li>
       <li>Ät det som dyker upp. Ormen blir en bit längre och lite snabbare för varje bit.</li>
       <li>Ingen tidsgräns. Kör du in i kanten eller i dig själv är partiet slut.</li>
-      <li>Lämnar du appen pausas spelet. Tryck på planen för att fortsätta. Din bästa längd sparas.</li>
+      <li>Välj liten, mellan eller stor plan. Din bästa längd sparas för varje storlek.</li>
+      <li>Lämnar du appen pausas spelet. Tryck på planen för att fortsätta.</li>
     </ol>
   </details>
 </main>
 
 <script>
 (function () {
-  var STORLEK = 15;
+  var STORLEKAR = [15, 20, 25];
+  var STORLEK = 15;                        // planens sida i rutor, sätts av partiet
   var START_LANGD = 3;
   var NYCKEL = 'samling-snake';            // pågående parti
-  var BAST_NYCKEL = 'samling-snake-bast';  // { v, langd, tid, datum }
+  var STORLEK_NYCKEL = 'samling-snake-storlek';  // senast valda storlek
+  // Bästa längd per storlek: { v, langd, tid, datum }. Liten har kvar den första nyckeln.
+  function bastNyckel(n) { return n === 15 ? 'samling-snake-bast' : 'samling-snake-bast-' + n; }
   var LOGG_NYCKEL = 'samling-resultat';    // alla avslutade partier, samma logg som 2048
 
   // Millisekunder per steg: börjar på 160 som i kalendern och blir 1,9 ms snabbare per bit,
@@ -118,7 +134,10 @@
   var s, slump;
   var ko = [];          // svängar som väntar på nästa steg
   var pausad = false;   // ett parti som har börjat men står still (appen lämnad eller sidan omladdad)
-  var bast = Samling.lasa(BAST_NYCKEL, null) || { v: Samling.DATAVERSION, langd: 0, tid: 0, datum: null };
+  var bast;
+  function lasBast() { bast = Samling.lasa(bastNyckel(STORLEK), null) || { v: Samling.DATAVERSION, langd: 0, tid: 0, datum: null }; }
+  var valdStorlek = Samling.lasa(STORLEK_NYCKEL, 15);
+  if (STORLEKAR.indexOf(valdStorlek) === -1) valdStorlek = 15;
   var nyttBast = false;
 
   function sparaParti() { Samling.spara(NYCKEL, s); }
@@ -126,9 +145,11 @@
 
   function nyttParti() {
     var fro = 'snake-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e9).toString(36);
+    STORLEK = valdStorlek;
+    lasBast();
     var y = Math.floor(STORLEK / 2);
     s = {
-      v: Samling.DATAVERSION, fro: fro, drag: 0, tema: TEMA[new Date().getMonth()],
+      v: Samling.DATAVERSION, fro: fro, drag: 0, storlek: STORLEK, tema: TEMA[new Date().getMonth()],
       orm: [[4, y], [3, y], [2, y]], riktning: 'hoger', mat: null,
       tid: 0, tidVidSista: 0, igang: false, slut: null, start: Samling.idag()
     };
@@ -142,6 +163,9 @@
 
   function aterstall(sparat) {
     s = sparat;
+    if (STORLEKAR.indexOf(s.storlek) === -1) s.storlek = 15;   // partier från före storlekarna
+    STORLEK = valdStorlek = s.storlek;
+    lasBast();
     slump = skapaSlump(s.fro);
     for (var i = 0; i < s.drag; i++) slump();
     ko = [];
@@ -214,7 +238,7 @@
     var res = { langd: langd(), tid: Math.round(s.tidVidSista) };
     if (langd() > START_LANGD && battre(res, bast)) {
       bast = { v: Samling.DATAVERSION, langd: res.langd, tid: res.tid, datum: Samling.idag() };
-      Samling.spara(BAST_NYCKEL, bast);
+      Samling.spara(bastNyckel(STORLEK), bast);
       nyttBast = true;
     }
   }
@@ -232,7 +256,7 @@
   // Avslutade partier sparas med datum, spel och bana, så att de kan delas om topplistor kommer senare.
   function loggaResultat() {
     var logg = Samling.lasa(LOGG_NYCKEL, []);
-    logg.push({ v: Samling.DATAVERSION, spel: 'snake', datum: Samling.idag(), bana: s.fro, langd: langd(), tid: Math.round(s.tidVidSista), orsak: s.slut });
+    logg.push({ v: Samling.DATAVERSION, spel: 'snake', datum: Samling.idag(), bana: s.fro, storlek: STORLEK, langd: langd(), tid: Math.round(s.tidVidSista), orsak: s.slut });
     if (logg.length > 500) logg = logg.slice(-500);
     Samling.spara(LOGG_NYCKEL, logg);
   }
@@ -389,12 +413,12 @@
     if (s.tema === 'kula') return ritaKula(x, y, ruta);
     var cx = (x + 0.5) * ruta, cy = (y + 0.5) * ruta;
     ctx.save();
-    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, ruta * 0.6);
-    g.addColorStop(0, 'rgba(255,255,255,.22)');
+    var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, ruta * 0.75);
+    g.addColorStop(0, 'rgba(255,255,255,.3)');
     g.addColorStop(1, 'rgba(255,255,255,0)');
     ctx.fillStyle = g;
     ctx.fillRect(cx - ruta, cy - ruta, ruta * 2, ruta * 2);
-    ctx.font = Math.round(ruta * 0.78) + 'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    ctx.font = Math.round(ruta * 0.92) + 'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(s.tema, cx, cy + ruta * 0.05);
@@ -476,23 +500,47 @@
     ritaMatare();
   }
 
-  $('nytt').addEventListener('click', function () {
+  function visaStorlek() {
+    [].forEach.call($('storlekar').children, function (k) {
+      k.setAttribute('aria-pressed', String(Number(k.dataset.storlek) === STORLEK));
+    });
+  }
+
+  // Nytt parti, med fråga först om ett parti pågår. Ger ett Promise med true om det blev ett nytt.
+  function borjaOm() {
     var igang = s && !s.slut && langd() > START_LANGD;
     if (igang) pausa();
-    (igang ? Samling.fraga({ rubrik: 'Börja om?', text: 'Det pågående partiet försvinner. Din bästa längd finns kvar.', ja: 'Nytt spel' }) : Promise.resolve(true))
+    return (igang ? Samling.fraga({ rubrik: 'Börja om?', text: 'Det pågående partiet försvinner. Din bästa längd finns kvar.', ja: 'Nytt spel' }) : Promise.resolve(true))
       .then(function (ok) {
-        if (!ok) return;
+        if (!ok) return false;
         if (s && !s.slut && langd() > START_LANGD) { s.slut = 'avbrutet'; loggaResultat(); }
         loopNr++;
+        Samling.spara(STORLEK_NYCKEL, valdStorlek);
         nyttParti();
+        visaStorlek();
         visaAllt();
+        return true;
       });
+  }
+
+  $('nytt').addEventListener('click', borjaOm);
+
+  // Byter man storlek börjar ett nytt parti på den nya planen.
+  $('storlekar').addEventListener('click', function (e) {
+    var k = e.target.closest('button');
+    if (!k) return;
+    var n = Number(k.dataset.storlek);
+    if (n === STORLEK) return;
+    var forra = valdStorlek;
+    valdStorlek = n;
+    borjaOm().then(function (nytt) { if (!nytt) valdStorlek = forra; });
   });
 
   // ===== Start =====
   var sparat = Samling.lasa(NYCKEL, null);
   if (sparat && sparat.fro && sparat.orm && sparat.orm.length && !(sparat.slut && sparat.slut !== 'kant' && sparat.slut !== 'sig' && sparat.slut !== 'full')) aterstall(sparat);
   else nyttParti();
+  visaStorlek();
   window.addEventListener('resize', anpassaStorlek);
   anpassaStorlek();
   visaAllt();
