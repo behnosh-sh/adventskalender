@@ -30,4 +30,5 @@ Kort lista över beslut och status. Bara det som gäller nu, ingen historik.
 | Perfekt cirkel | Skiss | – |
 
 ## Länkspel
-Globle, Nerdle, Revealed, TimeGuessr, Wikispeedruns, Wikitrivia.
+Globle, Nerdle, Revealed, TimeGuessr (mode=daily), Wikispeedruns, Wikitrivia. Samma adresser som i kalendern.
+Wikispeedruns: egen daglig prompt ur arkivet (`js/wikispeedruns.js`, 1 880 nummer, går utan inloggning), vald utifrån datumet.

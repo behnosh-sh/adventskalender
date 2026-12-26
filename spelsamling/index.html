@@ -17,6 +17,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="css/samling.css?v=1">
 <script src="js/samling.js?v=1"></script>
+<script src="js/wikispeedruns.js?v=1"></script>
 <style>
   /* Kodlåset. */
   .las { margin-top: 26px; border: 1.5px dashed var(--linje); padding: 18px; }
@@ -129,7 +130,7 @@
     { namn: 'Nerdle', sajt: 'nerdlegame.com', adress: 'https://nerdlegame.com/' },
     { namn: 'Revealed', sajt: 'britannica.com', adress: 'https://www.britannica.com/games/revealed' },
     { namn: 'TimeGuessr', sajt: 'timeguessr.com', adress: 'https://timeguessr.com/play?mode=daily' },
-    { namn: 'Wikispeedruns', sajt: 'wikispeedruns.com', adress: 'https://wikispeedruns.com/' },
+    { namn: 'Wikispeedruns', sajt: 'wikispeedruns.com', adress: 'https://wikispeedruns.com/', dagens: dagensWikispeedrun },
     { namn: 'Wikitrivia', sajt: 'wikitrivia', adress: 'https://wikitrivia.tomjwatson.com/daily' }
   ];
 
@@ -143,6 +144,17 @@
       if (x) ut += '<text x="' + (15 + c * 23.5) + '" y="' + (18.5 + r * 23.5) + '" text-anchor="middle" font-family="Work Sans, sans-serif" font-weight="600" font-size="' + (x < 100 ? 9 : x < 1000 ? 7 : 5.5) + '" fill="' + (x >= 32 && x <= 64 || x >= 512 && x <= 1024 ? '#fff' : '#2F4A3A') + '">' + x + '</text>';
     });
     return ut;
+  }
+
+  // Vår egen dagliga Wikispeedrun: ett nummer ur arkivet, valt utifrån dagens datum (samma för alla,
+  // byts vid midnatt i telefonens tidszon). Arkivets prompter går att spela utan inloggning.
+  function dagensWikispeedrun() {
+    var lista = window.WIKISPEEDRUNS_PROMPTER || [];
+    if (!lista.length) return null;
+    var str = 'wikispeedruns-' + Samling.idag(), h = 2166136261;
+    for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    var nr = lista[(h >>> 0) % lista.length];
+    return { adress: 'https://wikispeedruns.com/play/' + nr, sajt: 'Prompt #' + nr };
   }
 
   function rutor(kol, rad, x0, y0, steg, sida, rund) {
@@ -209,13 +221,14 @@
     lista.textContent = '';
     LANKAR.forEach(function (l, i) {
       var a = el('a', 'lank');
-      a.href = l.adress;
+      var dagens = l.dagens && l.dagens();
+      a.href = dagens ? dagens.adress : l.adress;
       a.target = '_blank';
       a.rel = 'noopener';
       a.appendChild(el('span', 'nr', 'E' + String(i + 1).padStart(2, '0')));
       var namn = el('span');
       namn.appendChild(el('b', null, l.namn));
-      namn.appendChild(el('small', null, l.sajt));
+      namn.appendChild(el('small', null, dagens ? dagens.sajt : l.sajt));
       a.appendChild(namn);
       a.appendChild(el('span', 'idag', besokt[l.namn] === idag ? '✓ i dag' : ''));
       a.appendChild(el('span', 'pil', '↗'));
