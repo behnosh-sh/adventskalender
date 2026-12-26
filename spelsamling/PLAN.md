@@ -18,10 +18,10 @@ Kort lista över beslut och status. Bara det som gäller nu, ingen historik.
 | Spel | Status | Beslut |
 |---|---|---|
 | 2048 | Klar | Ingen tid. Överraskning vid 1024, 2048, 4096 … Bästa resultat och pågående parti sparas. |
+| Memory | Klar | Ingen tid, inga medaljer, ingen överraskning. Ny blandning varje parti. 4 × 5 kort, 9 par och två busiga figurer som byter plats på fyra dolda kort. Avbrott vart tredje drag (fel = +1 drag) kan stängas av, gäller från nästa parti; bästa resultat sparas för sig med och utan avbrott, startsidan visar det med. Motiv att välja, bara bilderna byts: Djur (Skatan, Matdags i djurparken!), Fika (Råttan, Rusning i bageriet!), Rymden (Svarta hålet, Anrop från rymdstationen!). I december finns även Jul (Grinchen, Tomteverkstaden!), som väljs automatiskt en gång per december; 1 januari tillbaka till senast valda året runt-motiv. |
 | Minesweeper | Skiss | – |
 | Minisudoku | Skiss | – |
 | Snake | Skiss | – |
-| Memory | Skiss | – |
 | Labyrinten | Skiss | – |
 | Femtonspel | Skiss | – |
 | Simon säger | Skiss | – |
