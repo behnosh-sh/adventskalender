@@ -43,7 +43,7 @@
   /* Varje motiv har sin egen färg på baksidan och på den som flyttar korten. */
   .brade[data-motiv="djur"] { --baksida: #3E6B4F; --bus: #34405A; }
   .brade[data-motiv="fika"] { --baksida: #8A4B3C; --bus: #8C7B6B; }
-  .brade[data-motiv="rymd"] { --baksida: #2E2A5C; --bus: #14112B; }
+  .brade[data-motiv="rymd"] { --baksida: #6B4FC4; --baksida-bild: linear-gradient(135deg, #6B4FC4, #C95C9B); --bus: #14112B; }
   .brade[data-motiv="jul"]  { --baksida: #2F4A3A; --bus: #6E9A2C; }
 
   .kortet {
@@ -79,6 +79,7 @@
       radial-gradient(circle at 50% 50%, rgba(255,255,255,.22) 0 9%, transparent 10%),
       radial-gradient(circle at 25% 25%, rgba(255,255,255,.12) 0 5%, transparent 6%),
       radial-gradient(circle at 75% 75%, rgba(255,255,255,.12) 0 5%, transparent 6%),
+      var(--baksida-bild, none),
       var(--baksida);
     box-shadow: inset 0 0 0 2px rgba(255,255,255,.14), 0 3px 0 rgba(0,0,0,.25);
   }
