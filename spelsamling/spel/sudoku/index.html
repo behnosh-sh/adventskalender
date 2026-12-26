@@ -27,7 +27,7 @@
   /* Rutnätet i kalenderns färger. 6 × 6: sex rutor (2 × 3 celler) i 2 kolumner × 3 rader.
      9 × 9: nio rutor (3 × 3 celler). Storlekar i cqw så att allt skalar med bredden. */
   /* Smalare på låga skärmar, så att hela rutnätet syns ovanför knappsatsen. */
-  .rutnat-ram { container-type: inline-size; position: relative; width: min(100%, 440px, max(280px, 100svh - 370px)); margin: 0 auto 12px; }
+  .rutnat-ram { container-type: inline-size; position: relative; width: min(100%, 440px, max(280px, 100svh - 410px)); margin: 0 auto 12px; }
   /* Låga skärmar (t.ex. iPhone SE): tätare överdel så att rutnätet får plats. */
   @media (max-height: 760px) {
     h1 { font-size: 28px; margin-top: 2px; }
@@ -36,7 +36,7 @@
     .matare div { padding: 3px 8px; }
     .matare b { font-size: 18px; }
     .tips { margin-bottom: 6px; font-size: 12px; }
-    .rutnat-ram { width: min(100%, 440px, max(280px, 100svh - 330px)); }
+    .rutnat-ram { width: min(100%, 440px, max(270px, 100svh - 370px)); }
   }
   .rutnat {
     --text: #2F4A3A;
@@ -117,14 +117,14 @@
   .slut .info { color: var(--dampad); }
   .slut .rekord { color: var(--markering); font-weight: 600; }
 
-  .val { margin: 14px 0 0; }
-  .val h2 { margin: 0 0 6px; font: 600 11px var(--mono); letter-spacing: .12em; color: var(--dampad); text-transform: uppercase; }
-  .rad { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1.5px solid var(--linje); }
-  .rad button { padding: 9px 4px; border: 0; background: none; color: var(--linje); font: 600 12px var(--mono); letter-spacing: .04em; cursor: pointer; }
-  .rad button small { display: block; font-weight: 400; font-size: 10px; letter-spacing: 0; opacity: .8; }
-  .rad button + button { border-left: 1px solid var(--dampad); }
-  .rad button[aria-pressed="true"] { background: var(--linje); color: var(--papper); }
-  .knappar { display: grid; gap: 10px; margin-top: 16px; }
+  /* Valen på en rad under mätarna (som i Memory): storlek, svårighet och nytt pussel. */
+  .valrad { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 8px; }
+  .paav { display: flex; border: 1.5px solid var(--linje); }
+  .paav button { padding: 7px 8px; border: 0; background: none; color: var(--linje); font: 600 11px var(--mono); cursor: pointer; white-space: nowrap; }
+  .paav button + button { border-left: 1px solid var(--dampad); }
+  .paav button[aria-pressed="true"] { background: var(--linje); color: var(--papper); }
+  .valrad .nytt-knapp { padding: 7px 8px; border: 1.5px solid var(--linje); border-radius: 4px; background: rgba(234,242,255,.08); color: var(--linje); font: 600 11px var(--mono); cursor: pointer; white-space: nowrap; }
+  .valrad .nytt-knapp:active { background: rgba(234,242,255,.25); }
 </style>
 </head>
 <body>
@@ -137,6 +137,18 @@
     <div><span>Tid</span><b id="tid">0:00</b></div>
     <div id="bastRuta"><span>Bäst</span><b id="bast">–</b></div>
     <div><span>Ledtrådar</span><b id="ledtradar">0</b></div>
+  </div>
+  <div class="valrad">
+    <div class="paav" id="storlekar" role="group" aria-label="Storlek">
+      <button type="button" data-n="6">6×6</button>
+      <button type="button" data-n="9">9×9</button>
+    </div>
+    <div class="paav" id="nivaer" role="group" aria-label="Svårighet">
+      <button type="button" data-niva="0">Lätt</button>
+      <button type="button" data-niva="1">Medel</button>
+      <button type="button" data-niva="2">Svår</button>
+    </div>
+    <button class="nytt-knapp" id="nytt" type="button">Nytt</button>
   </div>
   <p class="tips" id="tips" aria-live="polite"></p>
 
@@ -160,28 +172,8 @@
     <div class="knapprad">
       <button class="tangent bred" id="ledtrad" type="button">Ledtråd</button>
       <button class="tangent bred" id="rensaAllt" type="button">Rensa allt</button>
+      <button class="tangent bred" id="visaLosning" type="button">Visa lösning</button>
     </div>
-  </div>
-
-  <section class="val">
-    <h2>Storlek</h2>
-    <div class="rad" id="storlekar" role="group" aria-label="Storlek">
-      <button type="button" data-n="6">Mini<small>6×6</small></button>
-      <button type="button" data-n="9">Klassisk<small>9×9</small></button>
-    </div>
-  </section>
-  <section class="val">
-    <h2>Svårighet</h2>
-    <div class="rad" id="nivaer" role="group" aria-label="Svårighet">
-      <button type="button" data-niva="0">Lätt</button>
-      <button type="button" data-niva="1">Medel</button>
-      <button type="button" data-niva="2">Svår</button>
-    </div>
-  </section>
-
-  <div class="knappar">
-    <button class="knapp" id="nytt" type="button">Nytt pussel</button>
-    <button class="knapp diskret" id="visaLosning" type="button">Visa lösningen</button>
   </div>
 
   <details class="regler">
@@ -534,7 +526,7 @@
       $('slutRubrik').textContent = 'Här är lösningen';
       $('slutPoang').textContent = '';
       $('slutText').textContent = 'Facit står i rutnätet.';
-      $('slutInfo').textContent = 'Tryck på Nytt pussel för att spela igen.';
+      $('slutInfo').textContent = 'Tryck på Nytt för att spela igen.';
       return;
     }
     var b = bastNu();
