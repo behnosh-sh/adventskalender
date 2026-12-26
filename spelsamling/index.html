@@ -113,7 +113,9 @@
       },
       farg: farg2048() },
     { namn: 'Snake', adress: 'spel/snake/', bast: function () {
-        var b = Samling.lasa('samling-snake-bast', null);
+        // Bästa längd för den storlek man spelade senast.
+        var n = Samling.lasa('samling-snake-storlek', 15);
+        var b = Samling.lasa(n === 15 ? 'samling-snake-bast' : 'samling-snake-bast-' + n, null);
         return b && b.langd ? 'längd ' + b.langd : '';
       },
       farg: fargSnake() },
