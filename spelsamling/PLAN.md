@@ -27,7 +27,8 @@ Kort lista över beslut och status. Bara det som gäller nu, ingen historik.
 | Simon säger | Skiss | – |
 | Flygande tomten | Skiss | – |
 | Snöflingor | Skiss | – |
-| Perfekt cirkel | Skiss | – |
+
+Perfekt cirkel tas inte med (Behnosh 2026-12-26): samma uppgift varje gång, håller inte för att spelas många gånger. Lucka 8 i kalendern finns kvar.
 
 ## Länkspel
 Globle, Nerdle, Revealed, TimeGuessr (mode=daily), Wikispeedruns, Wikitrivia. Samma adresser som i kalendern.
