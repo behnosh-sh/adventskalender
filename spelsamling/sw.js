@@ -1,11 +1,12 @@
 // Service worker för Spelsamlingen: gör att appen fungerar utan nät.
 // Sidor hämtas från nätet först (så att ändringar syns direkt) och från minnet om nätet saknas.
 // Typsnitt och bilder tas från minnet först. Höj VERSION när listan nedan ändras.
-var VERSION = 'spelsamling-2';
+var VERSION = 'spelsamling-3';
 var GRUND = [
   './',
   'css/samling.css?v=1',
   'js/samling.js?v=1',
+  'js/wikispeedruns.js?v=1',
   'manifest.webmanifest',
   'ikoner/ikon-192.png',
   'ikoner/apple-touch-icon.png',
