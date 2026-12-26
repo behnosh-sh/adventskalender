@@ -112,9 +112,15 @@
         return b && b.poang ? b.poang.toLocaleString('sv-SE') + ' p' : '';
       },
       farg: farg2048() },
+    { namn: 'Snake', adress: 'spel/snake/', bast: function () {
+        // Bästa längd för den storlek man spelade senast.
+        var n = Samling.lasa('samling-snake-storlek', 15);
+        var b = Samling.lasa(n === 15 ? 'samling-snake-bast' : 'samling-snake-bast-' + n, null);
+        return b && b.langd ? 'längd ' + b.langd : '';
+      },
+      farg: fargSnake() },
     { namn: 'Minesweeper', ritning: rutor(5, 5, 20, 12, 13, 13, 0) + '<circle cx="59" cy="45" r="4" ' + S + '/>' },
     { namn: 'Minisudoku', ritning: '<rect x="22" y="14" width="60" height="60" ' + S + ' stroke-width="2"/>' + sudokuLinjer() },
-    { namn: 'Snake', ritning: '<path d="M20 64 H42 V44 H64 V24 H84 V30 H70 V50 H48 V70 H20Z" ' + S + '/>' },
     { namn: 'Memory', adress: 'spel/memory/', bast: function () {
         var b = Samling.lasa('samling-memory-bast', null);
         return b && b.med ? b.med.drag + ' drag' : b && b.utan ? b.utan.drag + ' drag utan avbrott' : '';
@@ -147,6 +153,29 @@
       ut += '<rect x="' + (5 + c * 23.5) + '" y="' + (5 + r * 23.5) + '" width="20" height="20" rx="3" fill="' + f[x] + '"/>';
       if (x) ut += '<text x="' + (15 + c * 23.5) + '" y="' + (18.5 + r * 23.5) + '" text-anchor="middle" font-family="Work Sans, sans-serif" font-weight="600" font-size="' + (x < 100 ? 9 : x < 1000 ? 7 : 5.5) + '" fill="' + (x >= 32 && x <= 64 || x >= 512 && x <= 1024 ? '#fff' : '#2F4A3A') + '">' + x + '</text>';
     });
+    return ut;
+  }
+
+  // Snake: en liten orm i kalenderns färger på den mörka planen, med en bit att äta.
+  function fargSnake() {
+    var ut = '<rect width="100" height="100" rx="10" fill="#1C3156"/>';
+    for (var r = 0; r < 7; r++) for (var c = r % 2; c < 7; c += 2)
+      ut += '<rect x="' + (c * 14.3) + '" y="' + (r * 14.3) + '" width="14.3" height="14.3" fill="rgba(255,255,255,.04)"/>';
+    // Ormen från svansen till huvudet, som rutor i ett 7×7-rutnät.
+    var orm = [[1, 5], [2, 5], [3, 5], [3, 4], [3, 3], [4, 3], [5, 3], [5, 2]];
+    var n = orm.length;
+    orm.forEach(function (d, i) {
+      var huvud = i === n - 1;
+      var farg = huvud ? '#3E8A5E' : 'hsl(144, 38%, ' + (62 - 20 * i / (n - 1)) + '%)';
+      ut += '<rect x="' + (d[0] * 14.3 + 1) + '" y="' + (d[1] * 14.3 + 1) + '" width="12.3" height="12.3" rx="4" fill="' + farg + '"' +
+        (huvud ? ' stroke="#FFD66B" stroke-width="1.6"' : '') + '/>';
+      if (i < n - 1) {
+        var f = orm[i + 1], mx = Math.min(d[0], f[0]), my = Math.min(d[1], f[1]);
+        ut += d[0] !== f[0] ? '<rect x="' + (mx * 14.3 + 11) + '" y="' + (my * 14.3 + 3) + '" width="6" height="8.3" fill="' + farg + '"/>'
+          : '<rect x="' + (mx * 14.3 + 3) + '" y="' + (my * 14.3 + 11) + '" width="8.3" height="6" fill="' + farg + '"/>';
+      }
+    });
+    ut += '<circle cx="79" cy="21.5" r="5" fill="#E0675A"/>';
     return ut;
   }
 
@@ -189,12 +218,6 @@
       ut += '<line x1="' + (22 + i * 10) + '" y1="14" x2="' + (22 + i * 10) + '" y2="74" ' + S + ' stroke-width="' + (i === 3 ? 1.8 : .6) + '"/>';
       ut += '<line x1="22" y1="' + (14 + i * 10) + '" x2="82" y2="' + (14 + i * 10) + '" ' + S + ' stroke-width="' + (i === 2 || i === 4 ? 1.8 : .6) + '"/>';
     }
-    return ut;
-  }
-  function kort() {
-    var ut = '';
-    for (var r = 0; r < 3; r++) for (var c = 0; c < 4; c++)
-      ut += '<rect x="' + (20 + c * 17) + '" y="' + (14 + r * 21) + '" width="14" height="18" rx="2" ' + S + '/>';
     return ut;
   }
 
