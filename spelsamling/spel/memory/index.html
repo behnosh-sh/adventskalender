@@ -214,7 +214,7 @@
 <script>
 (function () {
   // Motiven. Var och en har 9 bilder till paren, en busig figur som flyttar korten och ett eget avbrott.
-  // Jul finns bara i december. Djur, Fika och Rymden finns året runt.
+  // Alla fyra finns året runt. I december väljs Jul automatiskt en gång (se Motivval nedan).
   var TEMAN = {
     jul:  { namn: 'Jul', bild: '🎄',
             motiv: ['🎄', '⭐', '🎁', '🔔', '🕯️', '🦌', '⛄', '🍪', '🧦'],
@@ -233,7 +233,7 @@
             motivNamn: ['raket', 'planet', 'måne', 'stjärna', 'komet', 'utomjording', 'flygande tefat', 'jorden', 'teleskop'],
             bus: '🕳️', busNamn: 'Svarta hålet', busHen: 'det', avbrott: 'Anrop från rymdstationen!' }
   };
-  var ARET_RUNT = ['djur', 'fika', 'rymd'];
+  var ORDNING = ['djur', 'fika', 'rymd', 'jul'];
 
   var PAR = 9;
   var BUS = PAR;         // kortvärdet för den busiga figuren
@@ -252,18 +252,18 @@
   var $ = function (id) { return document.getElementById(id); };
 
   // ===== Motivval =====
-  // I december väljs jul automatiskt en gång per år. Väljer man något annat gäller det. Utanför december
-  // gäller det motiv man senast valde av de tre året runt-motiven (från början Djur).
+  // mv.val är det motiv man själv har valt (från början Djur). I december visas jul automatiskt en gång
+  // per år, utan att mv.val ändras. Väljer man något annat i december gäller det. 1 januari går det
+  // tillbaka till mv.val.
   var nu = new Date();
   var december = nu.getMonth() === 11;
   var mv = Samling.lasa(MOTIV_NYCKEL, null) || {};
-  if (ARET_RUNT.indexOf(mv.val) < 0) mv.val = 'djur';
+  if (!TEMAN[mv.val]) mv.val = 'djur';
   if (december && mv.julAr !== nu.getFullYear()) { mv.julAr = nu.getFullYear(); mv.aktuell = 'jul'; }
   if (!december || !TEMAN[mv.aktuell]) mv.aktuell = mv.val;
   mv.v = Samling.DATAVERSION;
   Samling.spara(MOTIV_NYCKEL, mv);
   function tema() { return TEMAN[mv.aktuell]; }
-  function valbara() { return (december ? ['jul'] : []).concat(ARET_RUNT); }
 
   function blanda(arr, slump) {
     for (var j = arr.length - 1; j > 0; j--) {
@@ -426,7 +426,7 @@
   function ritaVal() {
     var rad = $('motivval');
     rad.textContent = '';
-    valbara().forEach(function (id) {
+    ORDNING.forEach(function (id) {
       var t = TEMAN[id];
       var b = el('button');
       b.type = 'button';
@@ -707,7 +707,7 @@
     var b = e.target.closest('button');
     if (!b || upptagen || b.dataset.motiv === mv.aktuell) return;
     mv.aktuell = b.dataset.motiv;
-    if (mv.aktuell !== 'jul') mv.val = mv.aktuell;
+    mv.val = mv.aktuell;
     Samling.spara(MOTIV_NYCKEL, mv);
     visa();
   });
