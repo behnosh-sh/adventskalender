@@ -38,8 +38,10 @@
   .ritning .bild svg { width: 100%; height: 100%; }
   .pagang { margin: 14px 0 0; padding: 10px 12px; border: 1.5px dashed var(--svag); font-size: 12px; line-height: 1.6; color: var(--dampad); }
   .pagang b { display: block; font: 400 16px var(--hand); color: var(--linje); margin-bottom: 2px; }
-  .ritning .fot { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; padding: 4px 6px; border-top: 1px solid var(--dampad); }
+  /* Namnet på en egen rad och bästa resultatet under, så att långa namn som Flygande tomten får plats. */
+  .ritning .fot { display: flex; flex-direction: column; gap: 0; padding: 3px 6px 4px; border-top: 1px solid var(--dampad); line-height: 1.25; }
   .ritning b { font: 400 14px var(--hand); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .ritning b.lang { font-size: 12px; letter-spacing: -.2px; }
   .ritning i { font: normal 9px var(--mono); color: var(--dampad); white-space: nowrap; }
   .ritning.skiss { border-style: dashed; opacity: .45; }
 
@@ -100,7 +102,6 @@
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
-  var S = 'stroke="currentColor" fill="none" stroke-width="1.3"';
 
   // Ritningarna. Ett spel med adress är byggt, resten står som skisser tills de flyttas in.
   // bast(): text för bästa resultatet, eller '' om man inte har spelat.
@@ -117,7 +118,6 @@
         return b && b.langd ? 'längd ' + b.langd : '';
       },
       farg: fargSnake() },
-    { namn: 'Minesweeper', ritning: rutor(5, 5, 20, 12, 13, 13, 0) + '<circle cx="59" cy="45" r="4" ' + S + '/>' },
     { namn: 'Memory', adress: 'spel/memory/', bast: function () {
         var b = Samling.lasa('samling-memory-bast', null);
         return b && b.med ? b.med.drag + ' drag' : b && b.utan ? b.utan.drag + ' drag' : '';
@@ -134,11 +134,20 @@
         return Math.floor(sek / 60) + ':' + ('0' + sek % 60).slice(-2);
       },
       farg: fargSudoku() },
-    { namn: 'Labyrinten', ritning: '<path d="M20 14H84V74H20Z M36 14V44 M52 30H76 M60 30V60 M36 60H60" ' + S + '/>' },
-    { namn: 'Femtonspel', ritning: rutor(4, 4, 20, 14, 16, 14, 0).replace(/<rect x="68" y="62"[^>]*\/>/, '') },
-    { namn: 'Simon säger', ritning: '<circle cx="52" cy="44" r="28" ' + S + '/><path d="M52 16V72M24 44H80" ' + S + '/>' },
-    { namn: 'Flygande tomten', ritning: '<path d="M20 74V50H32V74M56 14V36H68V14M56 74V58H68V74" ' + S + '/><path d="M36 44 q8 -10 16 0" ' + S + '/>' },
-    { namn: 'Snöflingor', ritning: '<path d="M52 20V68M31 32L73 56M31 56L73 32" ' + S + '/>' }
+    { namn: 'Femtonspel', adress: 'spel/femton/', bast: function () {
+        // Bästa tid för den storlek man spelade senast.
+        var n = Samling.lasa('samling-femton-storlek', 4);
+        var b = (Samling.lasa('samling-femton-bast', {}) || {})[n];
+        if (!b || !b.tid) return '';
+        var sek = Math.floor(b.tid.tid / 1000);
+        return Math.floor(sek / 60) + ':' + ('0' + sek % 60).slice(-2);
+      },
+      farg: fargFemton() },
+    { namn: 'Flygande tomten', adress: 'spel/flygande-tomten/', bast: function () {
+        var b = Samling.lasa('samling-flygande-tomten-bast', null);
+        return b && b.antal ? b.antal + ' st' : '';
+      },
+      farg: fargFlygande() }
   ];
 
   // Länkspelen öppnas på sin egen sajt. Appen minns bara att man har tryckt på länken i dag.
@@ -216,6 +225,42 @@
     return ut;
   }
 
+  // Femtonspel: soluppgången i 4 × 4 brickor, nästan klar, med hålet och två brickor på fel plats.
+  function fargFemton() {
+    var ordning = [0, 1, 2, 3, 4, 5, 6, 7, 8, 13, 10, 11, 12, 9, 14, -1];
+    var ut = '<rect width="100" height="100" rx="10" fill="#2C4A6E"/>';
+    ordning.forEach(function (b, i) {
+      if (b < 0) return;
+      var x = 4 + (i % 4) * 23.3, y = 4 + Math.floor(i / 4) * 23.3;
+      var bx = (b % 4) * 9, by = Math.floor(b / 4) * 9;
+      ut += '<svg x="' + x + '" y="' + y + '" width="22" height="22" viewBox="' + bx + ' ' + by + ' 9 9">' +
+        '<image href="spel/femton/bilder/1f305.svg" x="-1.8" y="-1.8" width="39.6" height="39.6"/></svg>';
+    });
+    return ut;
+  }
+
+  // Flygande tomten: natthimmel, två par skorstenar och flygaren man valde senast (biet om inget är valt).
+  function fargFlygande() {
+    var mv = Samling.lasa('samling-flygande-tomten-motiv', null);
+    var tomte = mv ? mv.aktuell === 'tomte' : new Date().getMonth() === 11;   // i december blir det tomten
+    var fil = tomte ? '1f385' : '1f41d';
+    var ut = '<defs><linearGradient id="himmel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14233F"/><stop offset="1" stop-color="#25406B"/></linearGradient></defs>' +
+      '<rect width="100" height="100" rx="10" fill="url(#himmel)"/>';
+    [[14, 22, 0.7], [70, 12, 0.5], [44, 8, 0.6], [86, 40, 0.4]].forEach(function (s) {
+      ut += '<circle cx="' + s[0] + '" cy="' + s[1] + '" r="' + s[2] + '" fill="#fff"/>';
+    });
+    function skorsten(x, y, h, uppat) {
+      var k = uppat ? y : y + h - 4;
+      return '<rect x="' + x + '" y="' + y + '" width="14" height="' + h + '" fill="#9B4636"/>' +
+        '<rect x="' + (x - 1.5) + '" y="' + k + '" width="17" height="4" fill="#7E3628"/>' +
+        '<rect x="' + (x - 2) + '" y="' + (uppat ? k - 2 : k + 3.5) + '" width="18" height="2.6" rx="1.3" fill="#F4F8FF"/>';
+    }
+    ut += skorsten(44, 0, 30, false) + skorsten(44, 62, 30, true) + skorsten(84, 0, 18, false) + skorsten(84, 52, 40, true);
+    ut += '<rect y="90" width="100" height="10" fill="#0E1A30"/><path d="M0 91.5 Q5 88 10 91.5 T20 91.5 T30 91.5 T40 91.5 T50 91.5 T60 91.5 T70 91.5 T80 91.5 T90 91.5 T100 91.5 V93 H0Z" fill="#F4F8FF"/>';
+    ut += '<image href="spel/flygande-tomten/bilder/' + fil + '.svg" x="14" y="36" width="18" height="18"/>';
+    return ut;
+  }
+
   // Vår egen dagliga Wikispeedrun: ett nummer ur arkivet, valt utifrån dagens datum (samma för alla,
   // byts vid midnatt i telefonens tidszon). Arkivets prompter går att spela utan inloggning.
   function dagensWikispeedrun() {
@@ -225,13 +270,6 @@
     for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
     var nr = lista[(h >>> 0) % lista.length];
     return { adress: 'https://wikispeedruns.com/play/' + nr, sajt: 'Prompt #' + nr };
-  }
-
-  function rutor(kol, rad, x0, y0, steg, sida, rund) {
-    var ut = '';
-    for (var r = 0; r < rad; r++) for (var c = 0; c < kol; c++)
-      ut += '<rect x="' + (x0 + c * steg) + '" y="' + (y0 + r * steg) + '" width="' + sida + '" height="' + sida + '" rx="' + rund + '" ' + S + '/>';
-    return ut;
   }
 
   function el(tagg, klass, text) {
@@ -256,7 +294,7 @@
       r.innerHTML = sp.farg ? '<div class="bild"><svg viewBox="0 0 100 100" aria-hidden="true">' + sp.farg + '</svg></div>'
         : '<svg viewBox="0 0 104 88" aria-hidden="true">' + sp.ritning + '</svg>';
       var fot = el('div', 'fot');
-      fot.appendChild(el('b', null, sp.namn));
+      fot.appendChild(el('b', sp.namn.length > 12 ? 'lang' : null, sp.namn));
       var bast = byggd && sp.bast ? sp.bast() : '';
       fot.appendChild(el('i', null, byggd ? (bast || 'nytt') : 'skiss'));
       r.appendChild(fot);
