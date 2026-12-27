@@ -116,8 +116,8 @@
 
   // Flygarna. Bara bilden byts. Tomten väljs automatiskt en gång i december (som Jul i Memory).
   var TEMAN = {
-    tomte: { namn: 'Tomten', vem: 'tomten', fil: '1f385.svg' },
-    bi:    { namn: 'Biet', vem: 'biet', fil: '1f41d.svg', vrid: Math.PI / 2 }   // biet är ritat uppifrån med huvudet uppåt, vrids så att det flyger åt höger
+    tomte: { namn: 'Tomten', vem: 'tomten', fil: '1f385.svg' },                 // vinternatt med snö
+    bi:    { namn: 'Biet', vem: 'biet', fil: '1f41d.svg', vrid: Math.PI / 2, sommar: true }   // biet är ritat uppifrån med huvudet uppåt, vrids så att det flyger åt höger
   };
   var ORDNING = ['tomte', 'bi'];
   var BAST_NYCKEL = 'samling-flygande-tomten-bast';    // { v, antal, datum }
@@ -356,7 +356,24 @@
     ctx.closePath();
   }
 
-  // En skorsten i tegel. Mynningen (med snö) vänder sig mot luckan.
+  // Moln till sommardagen, på fasta platser. Glider långsamt förbi.
+  var MOLN = (function () {
+    var r = skapaSlump(20260621), a = [];
+    for (var i = 0; i < 6; i++) a.push([r() * B * 1.6, 30 + r() * 240, 0.7 + r() * 0.6]);
+    return a;
+  })();
+  function ritaMoln(x, y, s) {
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.beginPath();
+    ctx.arc(x, y, 14 * s, 0, 2 * Math.PI);
+    ctx.arc(x + 16 * s, y - 8 * s, 18 * s, 0, 2 * Math.PI);
+    ctx.arc(x + 34 * s, y, 14 * s, 0, 2 * Math.PI);
+    ctx.fill();
+    rundRekt(x - 6 * s, y - 2 * s, 46 * s, 16 * s, 8 * s);
+    ctx.fill();
+  }
+
+  // En skorsten i tegel. Mynningen (med snö på vintern) vänder sig mot luckan.
   function ritaSkorsten(x, y, h, uppat) {
     ctx.fillStyle = '#9B4636';
     ctx.fillRect(x, y, SKORSTEN_B, h);
@@ -374,6 +391,7 @@
     var ky = uppat ? y : y + h - 14;
     ctx.fillStyle = '#7E3628';
     ctx.fillRect(x - 5, ky, SKORSTEN_B + 10, 14);
+    if (tema().sommar) return;
     ctx.fillStyle = '#F4F8FF';
     rundRekt(x - 6, uppat ? ky - 6 : ky + 12, SKORSTEN_B + 12, 8, 4);
     ctx.fill();
@@ -382,6 +400,79 @@
   function ritaOm() {
     if (!bredd || !runda) return;
     var tx = FLYGARE_X + runda.vag, vy = tx - FLYGARE_X;   // vy = hur långt världen har rullat
+    if (tema().sommar) ritaSommar(vy); else ritaVinter(vy);
+    for (var j = 0; j < runda.skorstenar.length; j++) {
+      var k = runda.skorstenar[j], kx = k.x - vy;
+      if (kx > B + 10 || kx + SKORSTEN_B < -10) continue;
+      var topp = k.mitt - k.lucka / 2, botten = k.mitt + k.lucka / 2;
+      ritaSkorsten(kx, 0, topp, false);
+      ritaSkorsten(kx, botten, H - MARK - botten + 4, true);
+    }
+    if (tema().sommar) ritaSommarTak(vy); else ritaVinterTak(vy);
+    // Flygaren lutar uppåt vid lyft och nedåt vid fall. Innan start guppar den lite.
+    var y = runda.y;
+    if (!runda.igang) y += Math.sin(runda.tid * 4) * 5;
+    var vinkel = runda.igang ? Math.max(-0.45, Math.min(1.1, runda.vy / 620)) : 0;
+    var bild = hamtaFlygare();
+    if (!bild) return;
+    ctx.save();
+    ctx.translate(FLYGARE_X, y);
+    ctx.rotate(vinkel);
+    ctx.drawImage(bild.c, -bild.st / 2, -bild.st / 2, bild.st, bild.st);
+    ctx.restore();
+  }
+
+  // Sommardag (biet): ljusblå himmel, sol och moln.
+  function ritaSommar(vy) {
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#6EC3F0');
+    g.addColorStop(1, '#D6F0FF');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, B, H);
+    ctx.fillStyle = 'rgba(255,230,120,.35)';
+    ctx.beginPath();
+    ctx.arc(290, 70, 38, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = '#FFD84D';
+    ctx.beginPath();
+    ctx.arc(290, 70, 26, 0, 2 * Math.PI);
+    ctx.fill();
+    var varv = B * 1.6;
+    for (var i = 0; i < MOLN.length; i++) {
+      var m = MOLN[i], mx = ((m[0] - vy * 0.15) % varv + varv) % varv - 60;
+      ritaMoln(mx, m[1], m[2]);
+    }
+  }
+
+  // Röda tegeltak och lite gräs med blommor längst ner, rullar med världen.
+  function ritaSommarTak(vy) {
+    ctx.fillStyle = '#B5523B';
+    ctx.fillRect(0, H - MARK, B, 24);
+    ctx.fillStyle = '#9A4231';
+    var f = -(vy % 20);
+    for (var rad = 0; rad < 2; rad++) {
+      ctx.beginPath();
+      for (var tx = f + rad * 10 - 20; tx < B + 20; tx += 20) {
+        ctx.moveTo(tx, H - MARK + 6 + rad * 9);
+        ctx.arc(tx + 10, H - MARK + 6 + rad * 9, 10, Math.PI, 0, true);
+      }
+      ctx.fill();
+    }
+    ctx.fillStyle = '#C9654B';
+    ctx.fillRect(0, H - MARK, B, 4);
+    ctx.fillStyle = '#5DAE4B';
+    ctx.fillRect(0, H - MARK + 24, B, MARK - 24);
+    var FARGER = ['#FFFFFF', '#FFD84D', '#F28DB2'];
+    for (var bx = -(vy % 36), n = Math.floor(vy / 36); bx < B; bx += 36, n++) {
+      ctx.fillStyle = FARGER[((n % 3) + 3) % 3];
+      ctx.beginPath();
+      ctx.arc(bx + 14, H - MARK + 32, 3, 0, 2 * Math.PI);
+      ctx.fill();
+    }
+  }
+
+  // Vinternatt (tomten): natthimmel, stjärnor och måne.
+  function ritaVinter(vy) {
     var g = ctx.createLinearGradient(0, 0, 0, H);
     g.addColorStop(0, '#14233F');
     g.addColorStop(1, '#25406B');
@@ -402,14 +493,10 @@
     ctx.beginPath();
     ctx.arc(281, 63, 20, 0, 2 * Math.PI);
     ctx.fill();
-    for (var j = 0; j < runda.skorstenar.length; j++) {
-      var k = runda.skorstenar[j], kx = k.x - vy;
-      if (kx > B + 10 || kx + SKORSTEN_B < -10) continue;
-      var topp = k.mitt - k.lucka / 2, botten = k.mitt + k.lucka / 2;
-      ritaSkorsten(kx, 0, topp, false);
-      ritaSkorsten(kx, botten, H - MARK - botten + 4, true);
-    }
-    // Tak med snö längst ner, rullar med världen.
+  }
+
+  // Tak med snö längst ner, rullar med världen.
+  function ritaVinterTak(vy) {
     ctx.fillStyle = '#0E1A30';
     ctx.fillRect(0, H - MARK, B, MARK);
     ctx.fillStyle = '#F4F8FF';
@@ -423,17 +510,6 @@
     ctx.fill();
     ctx.fillStyle = 'rgba(255,214,107,.75)';
     for (var fx = -(vy % 90); fx < B; fx += 90) ctx.fillRect(fx + 30, H - MARK + 18, 10, 10);
-    // Flygaren lutar uppåt vid lyft och nedåt vid fall. Innan start guppar den lite.
-    var y = runda.y;
-    if (!runda.igang) y += Math.sin(runda.tid * 4) * 5;
-    var vinkel = runda.igang ? Math.max(-0.45, Math.min(1.1, runda.vy / 620)) : 0;
-    var bild = hamtaFlygare();
-    if (!bild) return;
-    ctx.save();
-    ctx.translate(FLYGARE_X, y);
-    ctx.rotate(vinkel);
-    ctx.drawImage(bild.c, -bild.st / 2, -bild.st / 2, bild.st, bild.st);
-    ctx.restore();
   }
 
   var SLUTRUBRIK = { skorsten: 'Pang i skorstenen!', taket: 'Landade på taket!', himlen: 'Flög för högt!' };
@@ -491,7 +567,7 @@
       'Flyg genom luckorna mellan skorstenarna. Krockar du med en skorsten, himlens kant eller taken är flygturen slut.',
       'Var tionde skorsten går det lite fortare och luckorna blir lite trängre.',
       'Varje flygtur får nya skorstenar. Flyg hur många gånger du vill, ditt bästa sparas.',
-      'Välj flygare under mätarna. Lämnar du appen pausas flygturen tills du trycker igen.'
+      'Välj flygare under mätarna: tomten flyger en vinternatt, biet en sommardag. Lämnar du appen pausas flygturen tills du trycker igen.'
     ];
     var ol = $('regler');
     ol.textContent = '';
