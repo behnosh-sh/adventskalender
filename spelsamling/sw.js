@@ -1,7 +1,7 @@
 // Service worker för Spelsamlingen: gör att appen fungerar utan nät.
 // Sidor hämtas från nätet först (så att ändringar syns direkt) och från minnet om nätet saknas.
 // Typsnitt och bilder (png, jpg, svg) tas från minnet först. Höj VERSION när listan nedan ändras.
-var VERSION = 'spelsamling-13';
+var VERSION = 'spelsamling-14';
 var GRUND = [
   './',
   'css/samling.css?v=1',
@@ -19,7 +19,7 @@ var GRUND = [
 ];
 
 self.addEventListener('install', function (e) {
-  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(GRUND); }).then(function () { return self.skipWaiting(); }));
+  e.waitUntil(caches.open(VERSION).then(function (c) { return c.addAll(GRUND.map(function (u) { return new Request(u, { cache: 'reload' }); })); }).then(function () { return self.skipWaiting(); }));
 });
 
 self.addEventListener('activate', function (e) {
@@ -48,7 +48,10 @@ self.addEventListener('fetch', function (e) {
     }));
     return;
   }
-  e.respondWith(fetch(req).then(function (ny) {
+  // Sidor hämtas med cache: 'no-cache', så att webbläsarens egen cache (GitHub Pages sparar sidor i 10 min)
+  // alltid frågar servern om det finns en nyare version. Annars kunde en gammal spelsida visas efter en ändring.
+  var farsk = egen ? fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }) : fetch(req);
+  e.respondWith(farsk.then(function (ny) {
     if (ny.ok) { var kopia = ny.clone(); caches.open(VERSION).then(function (c) { c.put(req, kopia); }); }
     return ny;
   }).catch(function () {
