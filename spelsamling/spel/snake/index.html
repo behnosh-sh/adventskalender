@@ -461,6 +461,7 @@
     ctx.font = Math.round(ruta * 0.92) + 'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#000';   // Safari ritar emojis med fyllnadsfärgens genomskinlighet, så den måste vara helt täckande
     ctx.fillText(t.emoji, cx, cy + ruta * 0.05);
     ctx.restore();
   }
