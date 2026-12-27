@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="sv" class="last">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flygande tomten · Spelsamling</title>
+<meta name="theme-color" content="#1F4E8C">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../ikoner/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../css/samling.css?v=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@600&display=swap">
+<script src="../../js/samling.js?v=1"></script>
+<style>
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); margin: 4px 0 10px; border: 1.5px solid var(--linje); }
+  .matare div { padding: 6px 8px; text-align: center; }
+  .matare div + div { border-left: 1px solid var(--dampad); }
+  .matare span { display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dampad); }
+  .matare b { display: block; font: 600 22px var(--mono); font-variant-numeric: tabular-nums; }
+  .matare .nytt b { color: var(--markering); }
+  .tips { margin: 0 0 10px; min-height: 1.4em; text-align: center; color: var(--dampad); font-size: 13px; }
+
+  /* Valet av flygare på en rad under mätarna, som motiven i Memory. */
+  .valrad { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+  .etikett { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dampad); }
+  .motiv { display: flex; gap: 5px; }
+  .motiv button { width: 34px; height: 34px; padding: 3px; border: 1.5px solid rgba(234,242,255,.5); border-radius: 4px; background: none; cursor: pointer; }
+  .motiv button img { display: block; width: 100%; height: 100%; }
+  .motiv button[aria-pressed="true"] { border-color: var(--linje); background: rgba(234,242,255,.2); box-shadow: 0 0 0 2px var(--markering); }
+
+  /* Himlen: stående canvas, tryck var som helst på den. */
+  .bana {
+    container-type: inline-size;
+    position: relative;
+    width: min(100%, 440px, calc((100svh - 300px) * 3 / 4));
+    min-width: 240px;
+    margin: 0 auto 14px;
+    aspect-ratio: 3 / 4;
+    border-radius: 16px;
+    background: #1C3156;
+    box-shadow: 0 4px 0 rgba(0,0,0,.25);
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
+    cursor: pointer;
+  }
+  .bana canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .lager {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    background: rgba(20,35,63,.66);
+    color: #fff;
+    text-align: center;
+    pointer-events: none;
+    animation: tona .35s ease-out;
+  }
+  .lager b { font: 400 10cqw var(--hand); }
+  .lager span { font: 600 5cqw "Work Sans", system-ui, sans-serif; }
+  .lager .rekord { color: var(--markering); }
+  .lager small { margin-top: 10px; padding: 0 8%; font-size: 4.2cqw; color: var(--dampad); }
+  @keyframes tona { from { opacity: 0; } to { opacity: 1; } }
+  .kalla { margin: 14px 0 0; font-size: 11px; text-align: center; color: var(--dampad); }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <div class="topp"><a href="../../">← Spelsamling</a><span>Ritning nr 06</span></div>
+  <h1>Flygande tomten</h1>
+  <p class="undertext">Ingen tidsgräns</p>
+
+  <div class="matare">
+    <div><span>Skorstenar</span><b id="antal">0</b></div>
+    <div id="bastRuta"><span>Bäst</span><b id="bast">–</b></div>
+    <div><span>Förra</span><b id="forra">–</b></div>
+  </div>
+  <div class="valrad">
+    <span class="etikett">Flygare</span><div class="motiv" id="motivval"></div>
+  </div>
+  <p class="tips" id="tips" aria-live="polite"></p>
+
+  <div class="bana" id="bana" role="application" aria-label="Spelplan. Tryck, eller använd mellanslag, för att lyfta.">
+    <canvas id="duk"></canvas>
+  </div>
+
+  <details class="regler">
+    <summary>Så spelar du</summary>
+    <ol id="regler"></ol>
+  </details>
+  <p class="kalla">Bilder: <a href="https://github.com/jdecked/twemoji">Twemoji</a>, CC-BY 4.0.</p>
+</main>
+
+<script>
+(function () {
+  // Världen är 360 × 480 enheter oavsett skärm, så att banan blir lika svår överallt. Samma fysik som lucka 23.
+  var B = 360, H = 480;
+  var MARK = 40;                  // snöiga tak längst ner
+  var FLYGARE_X = 100, RADIE = 17;// ritad storlek
+  var TRAFF = 13;                 // krockcirkeln är lite mindre än bilden, så att det känns rättvist
+  var TYNGD = 1500, LYFT = -430, MAX_FALL = 620;
+  var SKORSTEN_B = 58, AVSTAND = 210, FORSTA = 330;
+  var STEG = 1 / 120;             // fysiken räknas i fasta steg, så att den blir likadan i alla telefoner
+  // Var tionde skorsten: lite fortare och lite trängre.
+  function fart(n) { return Math.min(205, 140 + 9 * Math.floor(n / 10)); }
+  function lucka(n) { return Math.max(118, 152 - 7 * Math.floor(n / 10)); }
+
+  // Flygarna. Bara bilden byts. Tomten väljs automatiskt en gång i december (som Jul i Memory).
+  var TEMAN = {
+    tomte: { namn: 'Tomten', vem: 'tomten', fil: '1f385.svg' },
+    bi:    { namn: 'Biet', vem: 'biet', fil: '1f41d.svg', vrid: Math.PI / 2 }   // biet är ritat uppifrån med huvudet uppåt, vrids så att det flyger åt höger
+  };
+  var ORDNING = ['tomte', 'bi'];
+  var BAST_NYCKEL = 'samling-flygande-tomten-bast';    // { v, antal, datum }
+  var FORRA_NYCKEL = 'samling-flygande-tomten-forra';  // antal skorstenar förra flygturen
+  var MOTIV_NYCKEL = 'samling-flygande-tomten-motiv';  // { v, val, aktuell, julAr }
+  var LOGG_NYCKEL = 'samling-resultat';
+
+  var $ = function (id) { return document.getElementById(id); };
+  function skorstenText(n) { return n + (n === 1 ? ' skorsten' : ' skorstenar'); }
+  function el(tagg, klass, text) {
+    var e = document.createElement(tagg);
+    if (klass) e.className = klass;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  // ===== Val av flygare =====
+  var nu = new Date();
+  var december = nu.getMonth() === 11;
+  var mv = Samling.lasa(MOTIV_NYCKEL, null) || {};
+  if (!TEMAN[mv.val]) mv.val = 'bi';
+  if (december && mv.julAr !== nu.getFullYear()) { mv.julAr = nu.getFullYear(); mv.aktuell = 'tomte'; }
+  if (!december || !TEMAN[mv.aktuell]) mv.aktuell = mv.val;
+  mv.v = Samling.DATAVERSION;
+  Samling.spara(MOTIV_NYCKEL, mv);
+  function tema() { return TEMAN[mv.aktuell]; }
+
+  var BILDER = {};
+  ORDNING.forEach(function (id) {
+    var img = new Image();
+    img.onload = function () { flygarBild = null; ritaOm(); };
+    img.src = 'bilder/' + TEMAN[id].fil;
+    BILDER[id] = img;
+  });
+
+  var bast = Samling.lasa(BAST_NYCKEL, null);
+  var forra = Samling.lasa(FORRA_NYCKEL, null);
+  var nyttRekord = false;
+
+  // Slumpgenerator (mulberry32), så att en flygtur är en följd ur ett eget frö.
+  function skapaSlump(fro) {
+    var a = fro >>> 0;
+    return function () {
+      a = (a + 0x6d2b79f5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  // ===== En flygtur =====
+  // Ny bana varje gång. runda: { y, vy, vag, skorstenar, nasta, slump, forraMitt, antal, igang, vantar, slut, tid, ackumulerat }
+  var runda = null;
+  function nyRunda() {
+    var fro = Math.floor(Math.random() * 4294967296);
+    runda = { fro: fro, y: H * 0.42, vy: 0, vag: 0, skorstenar: [], nasta: 0, slump: skapaSlump(fro),
+              forraMitt: (H - MARK) / 2, antal: 0, igang: false, vantar: false, slut: null, tid: 0, ackumulerat: 0 };
+    nyttRekord = false;
+    while (runda.skorstenar.length < 4) laggTillSkorsten();
+  }
+
+  // Luckans mitt slumpas, men högst 150 enheter från förra luckan så att det alltid går att hinna.
+  function laggTillSkorsten() {
+    var n = runda.nasta++;
+    var g = lucka(n), kant = 28;
+    var min = kant + g / 2, max = H - MARK - kant - g / 2;
+    var mitt = min + runda.slump() * (max - min);
+    mitt = Math.max(runda.forraMitt - 150, Math.min(runda.forraMitt + 150, mitt));
+    runda.forraMitt = mitt;
+    runda.skorstenar.push({ x: FLYGARE_X + FORSTA + n * AVSTAND, mitt: mitt, lucka: g, n: n });
+  }
+
+  function cirkelMotRekt(cx, cy, r, x, y, b, h) {
+    var nx = Math.max(x, Math.min(cx, x + b)), ny = Math.max(y, Math.min(cy, y + h));
+    return (cx - nx) * (cx - nx) + (cy - ny) * (cy - ny) < r * r;
+  }
+
+  function steg() {
+    runda.vy = Math.min(MAX_FALL, runda.vy + TYNGD * STEG);
+    runda.y += runda.vy * STEG;
+    runda.vag += fart(runda.antal) * STEG;
+    if (runda.y - TRAFF < 0) return krock('himlen');
+    if (runda.y + TRAFF > H - MARK) return krock('taket');
+    var tx = FLYGARE_X + runda.vag;
+    for (var i = 0; i < runda.skorstenar.length; i++) {
+      var k = runda.skorstenar[i];
+      if (k.x > tx + TRAFF || k.x + SKORSTEN_B < tx - TRAFF) continue;
+      var topp = k.mitt - k.lucka / 2, botten = k.mitt + k.lucka / 2;
+      if (cirkelMotRekt(tx, runda.y, TRAFF, k.x, -100, SKORSTEN_B, topp + 100) ||
+          cirkelMotRekt(tx, runda.y, TRAFF, k.x, botten, SKORSTEN_B, H)) return krock('skorsten');
+    }
+    // Passerad skorsten: räknas när flygaren är förbi hela.
+    var forsta = runda.skorstenar.filter(function (k) { return k.n === runda.antal; })[0];
+    if (forsta && tx - TRAFF > forsta.x + SKORSTEN_B) runda.antal++;
+    while (runda.skorstenar.length && runda.skorstenar[0].x + SKORSTEN_B < tx - FLYGARE_X - 20 && runda.skorstenar[0].n < runda.antal) runda.skorstenar.shift();
+    while (runda.skorstenar[runda.skorstenar.length - 1].x < tx + B) laggTillSkorsten();
+  }
+
+  function krock(orsak) {
+    runda.slut = orsak;
+    runda.slutTid = performance.now();
+    var n = runda.antal;
+    forra = n;
+    Samling.spara(FORRA_NYCKEL, n);
+    if (n > 0 && (!bast || n > bast.antal)) {
+      bast = { v: Samling.DATAVERSION, antal: n, datum: Samling.idag() };
+      Samling.spara(BAST_NYCKEL, bast);
+      nyttRekord = true;
+    }
+    var logg = Samling.lasa(LOGG_NYCKEL, []);
+    logg.push({ v: Samling.DATAVERSION, spel: 'flygande-tomten', datum: Samling.idag(), bana: runda.fro, antal: n,
+                orsak: orsak, motiv: mv.aktuell });
+    if (logg.length > 500) logg = logg.slice(-500);
+    Samling.spara(LOGG_NYCKEL, logg);
+    ritaOm();
+    ritaLager();
+    ritaMatare();
+    standardTips();
+  }
+
+  // ===== Spelloopen =====
+  var forraTid = null, loopNr = 0;
+  function loop(nr, t) {
+    if (nr !== loopNr || !runda || runda.slut) return;
+    if (forraTid == null) forraTid = t;
+    var dt = Math.min(100, t - forraTid) / 1000;   // högst 100 ms per bildruta, så att ett hack inte blir ett hopp
+    forraTid = t;
+    runda.tid += dt;
+    if (runda.igang && !runda.vantar) {
+      runda.ackumulerat += dt;
+      while (runda.ackumulerat >= STEG && !runda.slut) {
+        runda.ackumulerat -= STEG;
+        steg();
+      }
+    }
+    ritaOm();
+    ritaMatare();
+    if (!runda.slut) requestAnimationFrame(function (tt) { loop(nr, tt); });
+  }
+  function startaLoop() {
+    forraTid = null;
+    var nr = ++loopNr;
+    requestAnimationFrame(function (t) { loop(nr, t); });
+  }
+
+  function lyft() {
+    if (!runda) return;
+    if (runda.slut) {
+      // Tryck efter en krock = ny flygtur, men inte direkt, så att ett sista panikttryck inte startar om.
+      if (performance.now() - (runda.slutTid || 0) > 800) nyFlygtur();
+      return;
+    }
+    runda.igang = true;
+    if (runda.vantar) { runda.vantar = false; runda.ackumulerat = 0; }
+    runda.vy = LYFT;
+    standardTips();
+  }
+
+  function nyFlygtur() {
+    nyRunda();
+    ritaLager();
+    ritaMatare();
+    standardTips();
+    startaLoop();
+  }
+
+  // ===== Styrning =====
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
+    if (/^(INPUT|TEXTAREA|SELECT|BUTTON|SUMMARY|A)$/.test(e.target.tagName)) return;
+    if (e.key !== ' ' && e.key !== 'ArrowUp' && e.key !== 'w') return;
+    e.preventDefault();
+    lyft();
+  });
+  var bana = $('bana');
+  bana.addEventListener('pointerdown', function (e) { e.preventDefault(); lyft(); });
+  // Hindrar att sidan scrollar eller zoomar när man trycker snabbt (äldre Safari bryr sig inte om touch-action).
+  bana.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+  bana.addEventListener('touchmove', function (e) { e.preventDefault(); }, { passive: false });
+
+  // Paus: lämnar man appen står flygaren still och väntar på nästa tryck.
+  function flyger() { return !!(runda && runda.igang && !runda.slut); }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden && flyger()) { runda.vantar = true; standardTips(); }
+    if (!document.hidden && runda && !runda.slut) startaLoop();
+  });
+  window.addEventListener('blur', function () { if (flyger()) { runda.vantar = true; standardTips(); } });
+
+  // ===== Ritning =====
+  var duk = $('duk'), ctx = duk.getContext('2d');
+  var bredd = 0, skala = 1;
+  function anpassaStorlek() {
+    var b = bana.clientWidth, pr = window.devicePixelRatio || 1;
+    if (b === bredd && duk.width === Math.round(b * pr)) return;
+    bredd = b;
+    skala = b / B;
+    duk.width = Math.round(b * pr);
+    duk.height = Math.round(b * H / B * pr);
+    ctx.setTransform(pr * skala, 0, 0, pr * skala, 0, 0);
+    flygarBild = null;
+    ritaOm();
+  }
+
+  // Flygaren ritas en gång till en egen liten canvas och klistras sedan in varje bildruta.
+  var flygarBild = null;
+  function hamtaFlygare() {
+    if (flygarBild && flygarBild.id === mv.aktuell) return flygarBild;
+    var pr = (window.devicePixelRatio || 1) * skala, st = Math.ceil(RADIE * 2.6 * pr);
+    var c = document.createElement('canvas');
+    c.width = c.height = st;
+    var g = c.getContext('2d');
+    var img = BILDER[mv.aktuell];
+    if (!img.complete || !img.naturalWidth) return null;
+    var s = st * 0.84;
+    g.translate(st / 2, st / 2);
+    g.rotate(tema().vrid || 0);
+    g.drawImage(img, -s / 2, -s / 2, s, s);
+    flygarBild = { id: mv.aktuell, c: c, st: st / pr };
+    return flygarBild;
+  }
+
+  // Stjärnor på fasta platser, samma varje gång.
+  var STJARNOR = (function () {
+    var r = skapaSlump(20261223), a = [];
+    for (var i = 0; i < 40; i++) a.push([r() * B * 1.5, r() * (H - MARK - 60), 0.6 + r() * 1.1, 0.3 + r() * 0.5]);
+    return a;
+  })();
+
+  function rundRekt(x, y, b, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + b, y, x + b, y + h, r);
+    ctx.arcTo(x + b, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + b, y, r);
+    ctx.closePath();
+  }
+
+  // En skorsten i tegel. Mynningen (med snö) vänder sig mot luckan.
+  function ritaSkorsten(x, y, h, uppat) {
+    ctx.fillStyle = '#9B4636';
+    ctx.fillRect(x, y, SKORSTEN_B, h);
+    ctx.strokeStyle = 'rgba(0,0,0,.18)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    for (var ry = 0, rad = 0; ry < h; ry += 14, rad++) {
+      var yy = uppat ? y + ry : y + h - ry;
+      ctx.moveTo(x, yy); ctx.lineTo(x + SKORSTEN_B, yy);
+      for (var rx = (rad % 2) * 14; rx < SKORSTEN_B; rx += 28) {
+        ctx.moveTo(x + rx, yy); ctx.lineTo(x + rx, yy + (uppat ? 14 : -14));
+      }
+    }
+    ctx.stroke();
+    var ky = uppat ? y : y + h - 14;
+    ctx.fillStyle = '#7E3628';
+    ctx.fillRect(x - 5, ky, SKORSTEN_B + 10, 14);
+    ctx.fillStyle = '#F4F8FF';
+    rundRekt(x - 6, uppat ? ky - 6 : ky + 12, SKORSTEN_B + 12, 8, 4);
+    ctx.fill();
+  }
+
+  function ritaOm() {
+    if (!bredd || !runda) return;
+    var tx = FLYGARE_X + runda.vag, vy = tx - FLYGARE_X;   // vy = hur långt världen har rullat
+    var g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, '#14233F');
+    g.addColorStop(1, '#25406B');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, B, H);
+    for (var i = 0; i < STJARNOR.length; i++) {
+      var st = STJARNOR[i], sx = ((st[0] - vy * 0.1) % (B * 1.5) + B * 1.5) % (B * 1.5);
+      ctx.fillStyle = 'rgba(255,255,255,' + st[3] + ')';
+      ctx.beginPath();
+      ctx.arc(sx, st[1], st[2], 0, 2 * Math.PI);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#FFF3C4';
+    ctx.beginPath();
+    ctx.arc(290, 70, 22, 0, 2 * Math.PI);
+    ctx.fill();
+    ctx.fillStyle = g;   // himlens egen färg skär bort en bit så att det blir en skära
+    ctx.beginPath();
+    ctx.arc(281, 63, 20, 0, 2 * Math.PI);
+    ctx.fill();
+    for (var j = 0; j < runda.skorstenar.length; j++) {
+      var k = runda.skorstenar[j], kx = k.x - vy;
+      if (kx > B + 10 || kx + SKORSTEN_B < -10) continue;
+      var topp = k.mitt - k.lucka / 2, botten = k.mitt + k.lucka / 2;
+      ritaSkorsten(kx, 0, topp, false);
+      ritaSkorsten(kx, botten, H - MARK - botten + 4, true);
+    }
+    // Tak med snö längst ner, rullar med världen.
+    ctx.fillStyle = '#0E1A30';
+    ctx.fillRect(0, H - MARK, B, MARK);
+    ctx.fillStyle = '#F4F8FF';
+    var forskj = -(vy % 40);
+    ctx.beginPath();
+    ctx.moveTo(0, H - MARK + 6);
+    for (var mx = forskj; mx <= B + 40; mx += 40) ctx.quadraticCurveTo(mx + 20, H - MARK - 4, mx + 40, H - MARK + 6);
+    ctx.lineTo(B, H - MARK + 10);
+    ctx.lineTo(0, H - MARK + 10);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,214,107,.75)';
+    for (var fx = -(vy % 90); fx < B; fx += 90) ctx.fillRect(fx + 30, H - MARK + 18, 10, 10);
+    // Flygaren lutar uppåt vid lyft och nedåt vid fall. Innan start guppar den lite.
+    var y = runda.y;
+    if (!runda.igang) y += Math.sin(runda.tid * 4) * 5;
+    var vinkel = runda.igang ? Math.max(-0.45, Math.min(1.1, runda.vy / 620)) : 0;
+    var bild = hamtaFlygare();
+    if (!bild) return;
+    ctx.save();
+    ctx.translate(FLYGARE_X, y);
+    ctx.rotate(vinkel);
+    ctx.drawImage(bild.c, -bild.st / 2, -bild.st / 2, bild.st, bild.st);
+    ctx.restore();
+  }
+
+  var SLUTRUBRIK = { skorsten: 'Pang i skorstenen!', taket: 'Landade på taket!', himlen: 'Flög för högt!' };
+  function ritaLager() {
+    var lager = bana.querySelector('.lager');
+    if (lager) lager.remove();
+    if (!runda || !runda.slut) return;
+    lager = el('div', 'lager');
+    lager.appendChild(el('b', null, SLUTRUBRIK[runda.slut]));
+    lager.appendChild(el('span', null, skorstenText(runda.antal)));
+    if (nyttRekord) lager.appendChild(el('span', 'rekord', 'Ditt bästa hittills!'));
+    lager.appendChild(el('small', null, 'Tryck för att flyga igen.'));
+    bana.appendChild(lager);
+  }
+
+  function ritaMatare() {
+    $('antal').textContent = String(runda ? runda.antal : 0);
+    $('bast').textContent = bast ? String(bast.antal) : '–';
+    $('bastRuta').classList.toggle('nytt', nyttRekord);
+    $('forra').textContent = forra != null ? String(forra) : '–';
+  }
+
+  function standardTips() {
+    var t = '';
+    if (runda && !runda.slut) {
+      if (runda.vantar) t = 'Paus. Tryck för att flyga vidare.';
+      else if (!runda.igang) t = 'Tryck på himlen för att börja.';
+    }
+    $('tips').textContent = t;
+  }
+
+  function ritaVal() {
+    var rad = $('motivval');
+    rad.textContent = '';
+    ORDNING.forEach(function (id) {
+      var t = TEMAN[id];
+      var k = el('button');
+      k.type = 'button';
+      k.dataset.motiv = id;
+      k.title = t.namn;
+      k.setAttribute('aria-label', t.namn);
+      k.setAttribute('aria-pressed', String(id === mv.aktuell));
+      var img = el('img');
+      img.src = 'bilder/' + t.fil;
+      img.alt = '';
+      k.appendChild(img);
+      rad.appendChild(k);
+    });
+  }
+
+  function ritaRegler() {
+    var v = tema().vem;
+    var rader = [
+      'Tryck var som helst på himlen (eller mellanslag) så lyfter ' + v + ' en bit. Annars faller ' + (v === 'biet' ? 'det' : 'han') + '.',
+      'Flyg genom luckorna mellan skorstenarna. Krockar du med en skorsten, himlens kant eller taken är flygturen slut.',
+      'Var tionde skorsten går det lite fortare och luckorna blir lite trängre.',
+      'Varje flygtur får nya skorstenar. Flyg hur många gånger du vill, ditt bästa sparas.',
+      'Välj flygare under mätarna. Lämnar du appen pausas flygturen tills du trycker igen.'
+    ];
+    var ol = $('regler');
+    ol.textContent = '';
+    rader.forEach(function (r) { ol.appendChild(el('li', null, r)); });
+  }
+
+  // Byte av flygare: bara bilden byts. Mitt i en flygtur fortsätter den.
+  $('motivval').addEventListener('click', function (e) {
+    var k = e.target.closest('button');
+    if (!k || k.dataset.motiv === mv.aktuell) return;
+    mv.aktuell = k.dataset.motiv;
+    mv.val = mv.aktuell;
+    Samling.spara(MOTIV_NYCKEL, mv);
+    flygarBild = null;
+    ritaVal();
+    ritaRegler();
+    ritaOm();
+    k.blur();
+  });
+
+  window.addEventListener('resize', anpassaStorlek);
+  ritaVal();
+  ritaRegler();
+  nyFlygtur();
+  anpassaStorlek();
+})();
+</script>
+</body>
+</html>

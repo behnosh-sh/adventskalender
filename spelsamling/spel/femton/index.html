@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="sv" class="last">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Femtonspel · Spelsamling</title>
+<meta name="theme-color" content="#1F4E8C">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="../../manifest.webmanifest">
+<link rel="apple-touch-icon" href="../../ikoner/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="../../css/samling.css?v=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Work+Sans:wght@600&display=swap">
+<script src="../../js/samling.js?v=1"></script>
+<style>
+  .matare { display: grid; grid-template-columns: repeat(3, 1fr); margin: 4px 0 10px; border: 1.5px solid var(--linje); }
+  .matare div { padding: 6px 8px; text-align: center; }
+  .matare div + div { border-left: 1px solid var(--dampad); }
+  .matare span { display: block; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dampad); }
+  .matare b { display: block; font: 600 22px var(--mono); font-variant-numeric: tabular-nums; }
+  .matare .nytt b { color: var(--markering); }
+  .tips { margin: 0 0 10px; min-height: 1.4em; text-align: center; color: var(--dampad); font-size: 13px; }
+
+  /* Valen under mätarna: storlek och Nytt på en rad, bilderna på raden under. */
+  .valrad { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 0 0 8px; }
+  .paav { display: flex; border: 1.5px solid var(--linje); }
+  .paav button { padding: 7px 10px; border: 0; background: none; color: var(--linje); font: 600 11px var(--mono); cursor: pointer; white-space: nowrap; }
+  .paav button + button { border-left: 1px solid var(--dampad); }
+  .paav button[aria-pressed="true"] { background: var(--linje); color: var(--papper); }
+  .nytt-knapp { padding: 7px 10px; border: 1.5px solid var(--linje); border-radius: 4px; background: rgba(234,242,255,.08); color: var(--linje); font: 600 11px var(--mono); cursor: pointer; white-space: nowrap; }
+  .nytt-knapp:active { background: rgba(234,242,255,.25); }
+  .etikett { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dampad); }
+  .motiv { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 4px; margin: 0 0 10px; }
+  .motiv button {
+    position: relative; aspect-ratio: 1; padding: 0; overflow: hidden;
+    border: 1.5px solid rgba(234,242,255,.5); border-radius: 4px; background: none; cursor: pointer;
+  }
+  .motiv button[aria-pressed="true"] { border-color: var(--linje); box-shadow: 0 0 0 2px var(--markering); }
+
+  /* En hel bild: bakgrund + emoji. Används i brickorna, i helbilden och i motivknapparna. */
+  .bild { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; background: var(--bg, #FBF4EA); }
+  .bild img { width: var(--skala, 100%); height: var(--skala, 100%); flex: none; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
+
+  /* Brädet: brickorna flyttas med left/top. Varje bricka visar sin bit av bilden. */
+  .brade {
+    --mellan: 1.2cqw;
+    --ruta: calc((100% - (var(--n) + 1) * var(--mellan)) / var(--n));
+    container-type: inline-size;
+    position: relative;
+    width: min(100%, 440px, calc(100svh - 330px));
+    min-width: 260px;
+    margin: 0 auto 14px;
+    aspect-ratio: 1;
+    border-radius: 14px;
+    background: #2C4A6E;
+    box-shadow: 0 4px 0 rgba(0,0,0,.25);
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
+  }
+  .bricka {
+    position: absolute;
+    width: var(--ruta);
+    height: var(--ruta);
+    left: calc(var(--mellan) + var(--x) * (var(--ruta) + var(--mellan)));
+    top: calc(var(--mellan) + var(--y) * (var(--ruta) + var(--mellan)));
+    border-radius: 6px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: left 90ms ease-out, top 90ms ease-out;
+  }
+  /* Bitens del av bilden: en hel bild n gånger större, förskjuten till rätt ruta. */
+  .bricka .bild { inset: auto; left: calc(var(--bx) * -100%); top: calc(var(--by) * -100%); width: calc(var(--n) * 100%); height: calc(var(--n) * 100%); }
+  .bricka span {
+    position: absolute;
+    z-index: 1;
+    top: 1cqw;
+    left: 1cqw;
+    min-width: 5.5cqw;
+    padding: .3cqw 1cqw;
+    border-radius: 999px;
+    background: rgba(20,35,63,.72);
+    color: #fff;
+    font: 600 3.4cqw/1.2 "Work Sans", system-ui, sans-serif;
+    text-align: center;
+  }
+  .brade[data-n="3"] .bricka span { font-size: 4.2cqw; }
+  .brade[data-n="5"] .bricka span { font-size: 3cqw; min-width: 4.6cqw; }
+  .helbild { position: absolute; inset: 0; z-index: 3; animation: tona .8s ease-out; }
+  .helbild .bild { border-radius: 14px; }
+  @keyframes tona { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .bricka { transition: none; } }
+
+  .slut { margin: 0 0 12px; padding: 12px 14px; border: 1.5px solid var(--linje); text-align: center; }
+  .slut h2 { margin: 0; font: 400 24px var(--hand); }
+  .slut .poang { margin: 2px 0; font: 600 26px var(--mono); font-variant-numeric: tabular-nums; }
+  .slut p { margin: 2px 0; font-size: 13px; }
+  .slut .info { color: var(--dampad); }
+  .slut .rekord { color: var(--markering); font-weight: 600; }
+  .kalla { margin: 14px 0 0; font-size: 11px; text-align: center; color: var(--dampad); }
+</style>
+</head>
+<body>
+<main class="spalt">
+  <div class="topp"><a href="../../">← Spelsamling</a><span>Ritning nr 05</span></div>
+  <h1>Femtonspel</h1>
+  <p class="undertext">Ingen tidsgräns</p>
+
+  <div class="matare">
+    <div><span>Tid</span><b id="tid">0:00</b></div>
+    <div><span>Drag</span><b id="drag">0</b></div>
+    <div id="bastRuta"><span>Bäst</span><b id="bast">–</b></div>
+  </div>
+  <div class="valrad">
+    <div class="paav" id="storlekar" role="group" aria-label="Storlek">
+      <button type="button" data-n="3">3×3</button>
+      <button type="button" data-n="4">4×4</button>
+      <button type="button" data-n="5">5×5</button>
+    </div>
+    <button class="nytt-knapp" id="nytt" type="button">Nytt</button>
+  </div>
+  <div class="motiv" id="motivval" role="group" aria-label="Bild"></div>
+  <p class="tips" id="tips" aria-live="polite"></p>
+
+  <div class="slut" id="slut" hidden>
+    <h2 id="slutRubrik">Bilden är hel!</h2>
+    <p class="poang" id="slutPoang"></p>
+    <p id="slutText"></p>
+    <p class="info" id="slutInfo"></p>
+  </div>
+
+  <div class="brade" id="brade" role="application" aria-label="Spelbräde. Tryck på en bricka i samma rad eller kolumn som hålet, eller använd piltangenterna."></div>
+
+  <details class="regler">
+    <summary>Så spelar du</summary>
+    <ol>
+      <li>Tryck på en bricka i samma rad eller kolumn som det tomma hålet, så glider den (och brickorna emellan) dit. Piltangenterna går också bra.</li>
+      <li>Lägg tillbaka bitarna så att bilden blir hel. Siffrorna i hörnen visar ordningen, 1 uppe till vänster och hålet sist längst ner till höger.</li>
+      <li>Tre storlekar: 3 × 3, 4 × 4 och 5 × 5. Varje gång blir det en ny blandning.</li>
+      <li>Ingen tidsgräns. Klockan startar vid första draget och står still när du lämnar appen. Bästa tid och minst antal drag sparas för varje storlek.</li>
+      <li>Välj bild under storlekarna. Bilden kan bytas mitt i, brickorna ligger kvar där de är. Ett halvfärdigt pussel sparas för varje storlek.</li>
+    </ol>
+  </details>
+  <p class="kalla">Bilder: <a href="https://github.com/jdecked/twemoji">Twemoji</a>, CC-BY 4.0. Jul: Jenny Nyström, Tomte med julbock.</p>
+</main>
+
+<script>
+(function () {
+  // Bilderna. "hel" fyller hela rutan och förstoras lite så att de rundade hörnen hamnar utanför.
+  // De andra är en stor emoji på en färgad bakgrund som skiftar över hela brädet, så att ingen bricka blir tom.
+  // Jul finns året runt, sist i raden, och väljs automatiskt en gång i december (som i Memory).
+  var BILDER = [
+    { id: 'soluppgang', namn: 'Soluppgång', fil: '1f305.svg', skala: 110 },
+    { id: 'berg', namn: 'Soluppgång i bergen', fil: '1f304.svg', skala: 110 },
+    { id: 'park', namn: 'Nationalpark', fil: '1f3de.svg', skala: 110 },
+    { id: 'bro', namn: 'Bro i natten', fil: '1f309.svg', skala: 110 },
+    { id: 'manfest', namn: 'Månfest', fil: '1f391.svg', skala: 110 },
+    { id: 'pafagel', namn: 'Påfågel', fil: '1f99a.svg', skala: 86, bg: 'linear-gradient(135deg,#ffd36e,#ff7aa2 50%,#6a5acd)' },
+    { id: 'tiger', namn: 'Tiger', fil: '1f42f.svg', skala: 86, bg: 'linear-gradient(135deg,#7bd389,#2a9d8f 50%,#264653)' },
+    { id: 'fjaril', namn: 'Fjäril', fil: '1f98b.svg', skala: 86, bg: 'linear-gradient(135deg,#ffe29a,#ffa69e 50%,#b56576)' },
+    { id: 'vulkan', namn: 'Vulkan', fil: '1f30b.svg', skala: 86, bg: 'linear-gradient(135deg,#ffd166,#ef476f 50%,#540d6e)' },
+    { id: 'papegoja', namn: 'Papegoja', fil: '1f99c.svg', skala: 86, bg: 'linear-gradient(135deg,#caf0f8,#48cae4 50%,#023e8a)' },
+    { id: 'jul', namn: 'Jul', fil: 'tomte.jpg', skala: 100 }
+  ];
+  var STORLEKAR = [3, 4, 5];
+  function nyckel(n) { return 'samling-femton-' + n; }   // pågående parti per storlek
+  var STORLEK_NYCKEL = 'samling-femton-storlek';         // senast spelade storlek
+  var BAST_NYCKEL = 'samling-femton-bast';               // { '4': { tid: {tid, drag, datum}, drag: {tid, drag, datum} } }
+  var MOTIV_NYCKEL = 'samling-femton-motiv';             // { v, val, aktuell, julAr }
+  var LOGG_NYCKEL = 'samling-resultat';
+
+  var $ = function (id) { return document.getElementById(id); };
+  function hittaBild(id) { return BILDER.filter(function (b) { return b.id === id; })[0]; }
+  function tidText(ms) {
+    var sek = Math.floor(ms / 1000), h = Math.floor(sek / 3600), m = Math.floor(sek / 60) % 60;
+    return (h ? h + ':' + ('0' + m).slice(-2) : m) + ':' + ('0' + sek % 60).slice(-2);
+  }
+  function el(tagg, klass, text) {
+    var e = document.createElement(tagg);
+    if (klass) e.className = klass;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  // ===== Bildval =====
+  // mv.val är den bild man själv har valt. I december visas Jul automatiskt en gång per år, utan att
+  // mv.val ändras. Väljer man något annat i december gäller det. 1 januari går det tillbaka till mv.val.
+  var nu = new Date();
+  var december = nu.getMonth() === 11;
+  var mv = Samling.lasa(MOTIV_NYCKEL, null) || {};
+  if (!hittaBild(mv.val)) mv.val = 'soluppgang';
+  if (december && mv.julAr !== nu.getFullYear()) { mv.julAr = nu.getFullYear(); mv.aktuell = 'jul'; }
+  if (!december || !hittaBild(mv.aktuell)) mv.aktuell = mv.val;
+  mv.v = Samling.DATAVERSION;
+  Samling.spara(MOTIV_NYCKEL, mv);
+
+  // En hel bild som element: bakgrund och emoji (eller foto).
+  function bildElement(b) {
+    var d = el('div', 'bild');
+    if (b.bg) d.style.setProperty('--bg', b.bg);
+    d.style.setProperty('--skala', b.skala + '%');
+    var img = el('img');
+    img.src = 'bilder/' + b.fil;
+    img.alt = '';
+    img.draggable = false;
+    d.appendChild(img);
+    return d;
+  }
+
+  // ===== Tillstånd =====
+  // s: { v, n, brade: [plats -> bricka], drag, tid (ms), igang, slut: null|'klar', start }
+  // Bricka b hör hemma på plats b. Bricka n*n-1 är hålet.
+  var s, N, HAL;
+  var sedan = null;   // performance.now() när klockan senast startade, null när den står still
+  var rekord = { tid: false, drag: false };
+  var bastLista = Samling.lasa(BAST_NYCKEL, {}) || {};
+
+  function spara() { if (s) { flytta(); Samling.spara(nyckel(N), s); } }
+  function flytta() {
+    if (sedan == null) return;
+    var t = performance.now();
+    s.tid += t - sedan;
+    sedan = t;
+  }
+  function tid() { return s.tid + (sedan == null ? 0 : performance.now() - sedan); }
+
+  // Slumpad blandning som alltid går att lösa. Är den olösbar byter två brickor plats, då blir den lösbar.
+  function blanda(n) {
+    var hal = n * n - 1, b = [];
+    for (var i = 0; i <= hal; i++) b.push(i);
+    do {
+      for (var j = b.length - 1; j > 0; j--) {
+        var k = Math.floor(Math.random() * (j + 1));
+        var t = b[j]; b[j] = b[k]; b[k] = t;
+      }
+      if (!losbar(b, n)) {
+        var a = b[0] === hal ? 1 : 0, c = b[2] === hal ? 3 : 2;
+        t = b[a]; b[a] = b[c]; b[c] = t;
+      }
+    } while (ordnad(b) || antalRatt(b) > n);   // inte för nära lösningen
+    return b;
+  }
+  function losbar(b, n) {
+    var hal = n * n - 1, inv = 0;
+    for (var i = 0; i < b.length; i++)
+      for (var j = i + 1; j < b.length; j++)
+        if (b[i] !== hal && b[j] !== hal && b[i] > b[j]) inv++;
+    if (n % 2) return inv % 2 === 0;
+    var radNerifran = n - Math.floor(b.indexOf(hal) / n);
+    return (inv + radNerifran) % 2 === 1;
+  }
+  function ordnad(b) { for (var i = 0; i < b.length; i++) if (b[i] !== i) return false; return true; }
+  function antalRatt(b) { var r = 0; for (var i = 0; i < b.length - 1; i++) if (b[i] === i) r++; return r; }
+
+  function nyttParti(n) {
+    return { v: Samling.DATAVERSION, n: n, brade: blanda(n), drag: 0, tid: 0, igang: false, slut: null, start: Samling.idag() };
+  }
+  function giltigt(x, n) {
+    if (!x || x.n !== n || !Array.isArray(x.brade) || x.brade.length !== n * n) return false;
+    var sett = {};
+    for (var i = 0; i < x.brade.length; i++) { var v = x.brade[i]; if (!(v >= 0 && v < n * n) || sett[v]) return false; sett[v] = 1; }
+    return losbar(x.brade, n);
+  }
+  function bastNu() { return bastLista[N] || {}; }
+
+  // ===== Klockan =====
+  var klocka = null;
+  function starta() {
+    if (sedan != null) return;
+    sedan = performance.now();
+    klocka = setInterval(ritaMatare, 250);
+  }
+  function stoppa() {
+    if (s) flytta();
+    sedan = null;
+    if (klocka) { clearInterval(klocka); klocka = null; }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (!s) return;
+    if (document.hidden) { stoppa(); spara(); }
+    else if (s.igang && !s.slut) { starta(); ritaMatare(); }
+  });
+  window.addEventListener('pagehide', function () { stoppa(); spara(); });
+  setInterval(function () { if (sedan != null) spara(); }, 5000);
+
+  // ===== Ritning =====
+  var brade = $('brade');
+  var element = [];   // bricka -> element
+
+  function byggBradet() {
+    var b = hittaBild(mv.aktuell);
+    brade.textContent = '';
+    brade.dataset.n = N;
+    brade.style.setProperty('--n', N);
+    element = [];
+    for (var i = 0; i < HAL; i++) {
+      var e = el('div', 'bricka');
+      e.style.setProperty('--bx', i % N);
+      e.style.setProperty('--by', Math.floor(i / N));
+      e.appendChild(bildElement(b));
+      e.appendChild(el('span', null, String(i + 1)));
+      e.dataset.bricka = i;
+      element[i] = e;
+      brade.appendChild(e);
+    }
+  }
+
+  function ritaBradet() {
+    s.brade.forEach(function (b, i) {
+      if (b === HAL) return;
+      element[b].style.setProperty('--x', i % N);
+      element[b].style.setProperty('--y', Math.floor(i / N));
+    });
+    var gammal = brade.querySelector('.helbild');
+    if (gammal) gammal.remove();
+    if (s.slut) {
+      var hel = el('div', 'helbild');
+      hel.appendChild(bildElement(hittaBild(mv.aktuell)));
+      brade.appendChild(hel);
+    }
+  }
+
+  function ritaMatare() {
+    $('tid').textContent = tidText(tid());
+    $('drag').textContent = s.drag;
+    var b = bastNu().tid;
+    $('bast').textContent = b ? tidText(b.tid) : '–';
+    $('bastRuta').classList.toggle('nytt', rekord.tid);
+  }
+
+  function ritaVal() {
+    [].forEach.call($('storlekar').children, function (k) { k.setAttribute('aria-pressed', String(Number(k.dataset.n) === N)); });
+    var rad = $('motivval');
+    rad.textContent = '';
+    BILDER.forEach(function (b) {
+      var k = el('button');
+      k.type = 'button';
+      k.dataset.motiv = b.id;
+      k.title = b.namn;
+      k.setAttribute('aria-label', b.namn);
+      k.setAttribute('aria-pressed', String(b.id === mv.aktuell));
+      k.appendChild(bildElement(b));
+      rad.appendChild(k);
+    });
+  }
+
+  function ritaSlut() {
+    $('slut').hidden = !s.slut;
+    $('tips').textContent = s.slut ? '' : s.igang ? '' : 'Tryck på en bricka i samma rad eller kolumn som hålet. Klockan startar då.';
+    if (!s.slut) return;
+    var b = bastNu();
+    $('slutPoang').textContent = tidText(s.tid);
+    $('slutText').textContent = N + ' × ' + N + ', ' + s.drag + ' drag';
+    var info = $('slutInfo');
+    var delar = [];
+    if (rekord.tid) delar.push('Ny bästa tid!');
+    if (rekord.drag) delar.push(rekord.tid ? 'Och minst antal drag!' : 'Minst antal drag hittills!');
+    info.classList.toggle('rekord', delar.length > 0);
+    info.textContent = delar.length ? delar.join(' ') :
+      (b.tid ? 'Bäst: ' + tidText(b.tid.tid) : '') + (b.drag ? ' · minst ' + b.drag.drag + ' drag' : '');
+  }
+
+  function visaAllt() {
+    byggBradet();
+    ritaBradet();
+    ritaMatare();
+    ritaVal();
+    ritaSlut();
+  }
+
+  // ===== Drag =====
+  // Flyttar brickan på plats p (och brickorna mellan den och hålet) mot hålet.
+  function tryck(p) {
+    if (!s || s.slut || p < 0 || p > HAL) return;
+    var h = s.brade.indexOf(HAL);
+    var px = p % N, py = Math.floor(p / N), hx = h % N, hy = Math.floor(h / N);
+    var steg;
+    if (py === hy && px !== hx) steg = px > hx ? 1 : -1;
+    else if (px === hx && py !== hy) steg = py > hy ? N : -N;
+    else return;
+    if (!s.igang) { s.igang = true; $('tips').textContent = ''; }
+    starta();
+    while (h !== p) {
+      s.brade[h] = s.brade[h + steg];
+      s.brade[h + steg] = HAL;
+      h += steg;
+      s.drag++;
+    }
+    ritaBradet();
+    ritaMatare();
+    if (ordnad(s.brade)) klart();
+    else spara();
+  }
+
+  function klart() {
+    stoppa();
+    s.slut = 'klar';
+    var b = bastLista[N] || {};
+    var post = { v: Samling.DATAVERSION, tid: Math.round(s.tid), drag: s.drag, datum: Samling.idag() };
+    rekord = { tid: !b.tid || post.tid < b.tid.tid, drag: !b.drag || post.drag < b.drag.drag };
+    if (rekord.tid) b.tid = post;
+    if (rekord.drag) b.drag = post;
+    bastLista[N] = b;
+    Samling.spara(BAST_NYCKEL, bastLista);
+    loggaResultat();
+    spara();
+    ritaBradet();
+    ritaMatare();
+    ritaSlut();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Avslutade partier sparas med datum, spel och bana, så att de kan delas om topplistor kommer senare.
+  function loggaResultat() {
+    var logg = Samling.lasa(LOGG_NYCKEL, []);
+    logg.push({ v: Samling.DATAVERSION, spel: 'femton', datum: Samling.idag(), storlek: N, tid: Math.round(s.tid),
+                drag: s.drag, motiv: mv.aktuell, orsak: s.slut });
+    if (logg.length > 500) logg = logg.slice(-500);
+    Samling.spara(LOGG_NYCKEL, logg);
+  }
+
+  // Öppnar partiet för en storlek: det sparade om det finns, annars ett nytt.
+  function oppna(n) {
+    stoppa();
+    N = n;
+    HAL = n * n - 1;
+    var sparat = Samling.lasa(nyckel(n), null);
+    s = giltigt(sparat, n) ? sparat : nyttParti(n);
+    Samling.spara(nyckel(n), s);
+    Samling.spara(STORLEK_NYCKEL, n);
+    rekord = { tid: false, drag: false };
+    if (s.igang && !s.slut && !document.hidden) starta();
+    visaAllt();
+  }
+
+  brade.addEventListener('click', function (e) {
+    var t = e.target.closest('.bricka');
+    if (t) tryck(s.brade.indexOf(+t.dataset.bricka));
+  });
+
+  // Pil åt vänster flyttar brickan till höger om hålet åt vänster, och så vidare.
+  var PILAR = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] };
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || !s || s.slut) return;
+    if (document.querySelector('.fraga-bakgrund')) return;
+    var r = PILAR[e.key];
+    if (!r) return;
+    e.preventDefault();
+    var h = s.brade.indexOf(HAL);
+    var x = h % N + r[0], y = Math.floor(h / N) + r[1];
+    if (x >= 0 && x < N && y >= 0 && y < N) tryck(y * N + x);
+  });
+
+  $('nytt').addEventListener('click', function () {
+    var igang = s && !s.slut && s.drag > 0;
+    (igang ? Samling.fraga({ rubrik: 'Ny blandning?', text: 'Det här pusslet försvinner. Din bästa tid finns kvar.', ja: 'Ny blandning' }) : Promise.resolve(true))
+      .then(function (ok) {
+        if (!ok) return;
+        if (igang) { flytta(); s.slut = 'avbrutet'; loggaResultat(); }
+        stoppa();
+        s = nyttParti(N);
+        rekord = { tid: false, drag: false };
+        spara();
+        visaAllt();
+      });
+  });
+
+  $('storlekar').addEventListener('click', function (e) {
+    var k = e.target.closest('button');
+    if (!k) return;
+    var n = Number(k.dataset.n);
+    if (n === N) return;
+    spara();
+    oppna(n);
+  });
+
+  // Byte av bild: bara bilden byts, brickorna ligger kvar.
+  $('motivval').addEventListener('click', function (e) {
+    var k = e.target.closest('button');
+    if (!k || k.dataset.motiv === mv.aktuell) return;
+    mv.aktuell = k.dataset.motiv;
+    mv.val = mv.aktuell;
+    Samling.spara(MOTIV_NYCKEL, mv);
+    visaAllt();
+  });
+
+  var start = Samling.lasa(STORLEK_NYCKEL, 4);
+  oppna(STORLEKAR.indexOf(start) >= 0 ? start : 4);
+})();
+</script>
+</body>
+</html>

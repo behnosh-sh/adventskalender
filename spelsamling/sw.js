@@ -1,7 +1,7 @@
 // Service worker för Spelsamlingen: gör att appen fungerar utan nät.
 // Sidor hämtas från nätet först (så att ändringar syns direkt) och från minnet om nätet saknas.
-// Typsnitt och bilder tas från minnet först. Höj VERSION när listan nedan ändras.
-var VERSION = 'spelsamling-10';
+// Typsnitt och bilder (png, jpg, svg) tas från minnet först. Höj VERSION när listan nedan ändras.
+var VERSION = 'spelsamling-11';
 var GRUND = [
   './',
   'css/samling.css?v=1',
@@ -13,7 +13,9 @@ var GRUND = [
   'spel/2048/',
   'spel/snake/',
   'spel/memory/',
-  'spel/sudoku/'
+  'spel/sudoku/',
+  'spel/femton/',
+  'spel/flygande-tomten/'
 ];
 
 self.addEventListener('install', function (e) {
@@ -35,7 +37,7 @@ self.addEventListener('fetch', function (e) {
   var egen = url.origin === location.origin && url.pathname.indexOf(new URL('./', location.href).pathname) === 0;
   if (!egen && !typsnitt) return;
 
-  var forstMinnet = typsnitt || /\.(png|woff2?)$/.test(url.pathname);
+  var forstMinnet = typsnitt || /\.(png|jpe?g|svg|woff2?)$/.test(url.pathname);
   if (forstMinnet) {
     e.respondWith(caches.match(req).then(function (svar) {
       return svar || fetch(req).then(function (ny) {
