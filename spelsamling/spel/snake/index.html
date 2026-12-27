@@ -63,6 +63,21 @@
   .storlekar button + button { border-left: 1px solid var(--dampad); }
   .storlekar button small { display: block; font-weight: 400; font-size: 10px; letter-spacing: 0; opacity: .8; }
   .storlekar button[aria-pressed="true"] { background: var(--linje); color: var(--papper); }
+
+  /* Valet av mat på en rad under mätarna, som motiven i Memory och flygaren i Över taken. */
+  .valrad { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; }
+  .etikett { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dampad); }
+  .motiv { display: flex; gap: 5px; }
+  .motiv button {
+    width: 34px; height: 34px; padding: 0;
+    border: 1.5px solid rgba(234,242,255,.5); border-radius: 4px;
+    background: none; font-size: 18px; line-height: 1; cursor: pointer;
+  }
+  .motiv button[aria-pressed="true"] { border-color: var(--linje); background: rgba(234,242,255,.2); box-shadow: 0 0 0 2px var(--markering); }
+  /* Kalenderns julgranskula, ritad med css i knappen. */
+  .motiv .kula { position: relative; display: block; width: 18px; height: 18px; margin: 3px auto 0; border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #F27A7A 10%, #C8323A 55%, #7E1A24 100%); box-shadow: 0 0 6px rgba(242,122,122,.6); }
+  .motiv .kula::before { content: ''; position: absolute; left: 6px; top: -4px; width: 6px; height: 4px; background: #FFD66B; }
 </style>
 </head>
 <body>
@@ -75,6 +90,9 @@
     <div><span>Längd</span><b id="langd">3</b></div>
     <div id="bastRuta"><span>Bäst</span><b id="bast">–</b></div>
     <div><span>Tid</span><b id="tid">0:00</b></div>
+  </div>
+  <div class="valrad">
+    <span class="etikett">Mat</span><div class="motiv" id="motivval" role="group" aria-label="Mat"></div>
   </div>
 
   <div class="bana" id="bana" role="application" aria-label="Spelplan. Svep eller använd piltangenterna för att styra ormen.">
@@ -95,6 +113,7 @@
       <li>Ät det som dyker upp. Ormen blir en bit längre och lite snabbare för varje bit.</li>
       <li>Ingen tidsgräns. Kör du in i kanten eller i dig själv är partiet slut.</li>
       <li>Välj liten, mellan eller stor plan. Din bästa längd sparas för varje storlek.</li>
+      <li>Välj vad ormen äter under mätarna. Du kan byta mitt i ett parti.</li>
       <li>Lämnar du appen pausas spelet. Tryck på planen för att fortsätta.</li>
     </ol>
   </details>
@@ -115,10 +134,30 @@
   // ner till 90 vid längd 40 (en fjärdedel lugnare än kalenderns 70, eftersom det inte finns någon tidsgräns).
   function stegTid(langd) { return Math.max(90, 160 - 1.9 * (langd - START_LANGD)); }
 
-  // Det ormen äter byts varje månad efter telefonens datum. December har kalenderns julgranskula (ritas).
-  var TEMA = ['❄️', '☕', '🌷', '🌱', '🐝', '🍓', '🍦', '🦞', '🍎', '🎃', '🍄', 'kula'];
+  // Det ormen äter väljs under mätarna. Kulan är kalenderns julgranskula och ritas, de andra är emojis.
+  var TEMAN = {
+    kaffe:      { namn: 'Kaffe', emoji: '☕' },
+    jordgubbar: { namn: 'Jordgubbar', emoji: '🍓' },
+    svamp:      { namn: 'Svamp', emoji: '🍄' },
+    kula:       { namn: 'Julgranskulor', emoji: null }
+  };
+  var ORDNING = ['kaffe', 'jordgubbar', 'svamp', 'kula'];
+  var MOTIV_NYCKEL = 'samling-snake-motiv';  // { v, val, aktuell, julAr }
 
   var $ = function (id) { return document.getElementById(id); };
+
+  // ===== Val av mat =====
+  // mv.val är det man själv har valt (från början kaffe). I december visas kulan automatiskt en gång
+  // per år, utan att mv.val ändras. Väljer man något annat i december gäller det. 1 januari går det
+  // tillbaka till mv.val. Samma som i Memory och Över taken.
+  var nu = new Date();
+  var december = nu.getMonth() === 11;
+  var mv = Samling.lasa(MOTIV_NYCKEL, null) || {};
+  if (!TEMAN[mv.val]) mv.val = 'kaffe';
+  if (december && mv.julAr !== nu.getFullYear()) { mv.julAr = nu.getFullYear(); mv.aktuell = 'kula'; }
+  if (!december || !TEMAN[mv.aktuell]) mv.aktuell = mv.val;
+  mv.v = Samling.DATAVERSION;
+  Samling.spara(MOTIV_NYCKEL, mv);
 
   function tidText(ms) {
     var sek = Math.floor(ms / 1000);
@@ -130,7 +169,7 @@
   // ===== Tillstånd =====
   // Partiet sparas när ormen äter, varje sekund och när man lämnar appen. Slumpen återskapas
   // genom att dra lika många tal ur partiets frö som förra gången.
-  // s: { v, fro, drag, tema, orm: [[x, y]] huvud först, riktning, mat, tid, tidVidSista, igang, slut, start }
+  // s: { v, fro, drag, storlek, orm: [[x, y]] huvud först, riktning, mat, tid, tidVidSista, igang, slut, start }
   var s, slump;
   var ko = [];          // svängar som väntar på nästa steg
   var pausad = false;   // ett parti som har börjat men står still (appen lämnad eller sidan omladdad)
@@ -149,7 +188,7 @@
     lasBast();
     var y = Math.floor(STORLEK / 2);
     s = {
-      v: Samling.DATAVERSION, fro: fro, drag: 0, storlek: STORLEK, tema: TEMA[new Date().getMonth()],
+      v: Samling.DATAVERSION, fro: fro, drag: 0, storlek: STORLEK,
       orm: [[4, y], [3, y], [2, y]], riktning: 'hoger', mat: null,
       tid: 0, tidVidSista: 0, igang: false, slut: null, start: Samling.idag()
     };
@@ -256,7 +295,7 @@
   // Avslutade partier sparas med datum, spel och bana, så att de kan delas om topplistor kommer senare.
   function loggaResultat() {
     var logg = Samling.lasa(LOGG_NYCKEL, []);
-    logg.push({ v: Samling.DATAVERSION, spel: 'snake', datum: Samling.idag(), bana: s.fro, storlek: STORLEK, langd: langd(), tid: Math.round(s.tidVidSista), orsak: s.slut });
+    logg.push({ v: Samling.DATAVERSION, spel: 'snake', datum: Samling.idag(), bana: s.fro, storlek: STORLEK, motiv: mv.aktuell, langd: langd(), tid: Math.round(s.tidVidSista), orsak: s.slut });
     if (logg.length > 500) logg = logg.slice(-500);
     Samling.spara(LOGG_NYCKEL, logg);
   }
@@ -408,9 +447,10 @@
     ctx.fill();
   }
 
-  // Månadens bit: en emoji med ett svagt ljus bakom, så att den syns mot den mörka planen.
+  // Maten: en emoji med ett svagt ljus bakom, så att den syns mot den mörka planen.
   function ritaMat(x, y, ruta) {
-    if (s.tema === 'kula') return ritaKula(x, y, ruta);
+    var t = TEMAN[mv.aktuell];
+    if (!t.emoji) return ritaKula(x, y, ruta);
     var cx = (x + 0.5) * ruta, cy = (y + 0.5) * ruta;
     ctx.save();
     var g = ctx.createRadialGradient(cx, cy, 0, cx, cy, ruta * 0.75);
@@ -421,7 +461,7 @@
     ctx.font = Math.round(ruta * 0.92) + 'px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText(s.tema, cx, cy + ruta * 0.05);
+    ctx.fillText(t.emoji, cx, cy + ruta * 0.05);
     ctx.restore();
   }
 
@@ -536,11 +576,40 @@
     borjaOm().then(function (nytt) { if (!nytt) valdStorlek = forra; });
   });
 
+  function ritaVal() {
+    var rad = $('motivval');
+    rad.textContent = '';
+    ORDNING.forEach(function (id) {
+      var t = TEMAN[id];
+      var k = document.createElement('button');
+      k.type = 'button';
+      k.dataset.motiv = id;
+      k.title = t.namn;
+      k.setAttribute('aria-label', t.namn);
+      k.setAttribute('aria-pressed', String(id === mv.aktuell));
+      if (t.emoji) k.textContent = t.emoji;
+      else { var kula = document.createElement('span'); kula.className = 'kula'; k.appendChild(kula); }
+      rad.appendChild(k);
+    });
+  }
+
+  // Byte av mat: bara bilden byts. Mitt i ett parti fortsätter det.
+  $('motivval').addEventListener('click', function (e) {
+    var k = e.target.closest('button');
+    if (!k || k.dataset.motiv === mv.aktuell) return;
+    mv.aktuell = mv.val = k.dataset.motiv;
+    Samling.spara(MOTIV_NYCKEL, mv);
+    ritaVal();
+    ritaOm();
+    k.blur();
+  });
+
   // ===== Start =====
   var sparat = Samling.lasa(NYCKEL, null);
   if (sparat && sparat.fro && sparat.orm && sparat.orm.length && !(sparat.slut && sparat.slut !== 'kant' && sparat.slut !== 'sig' && sparat.slut !== 'full')) aterstall(sparat);
   else nyttParti();
   visaStorlek();
+  ritaVal();
   window.addEventListener('resize', anpassaStorlek);
   anpassaStorlek();
   visaAllt();
