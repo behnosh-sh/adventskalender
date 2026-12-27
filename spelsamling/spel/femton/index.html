@@ -33,7 +33,9 @@
   .nytt-knapp { padding: 7px 10px; border: 1.5px solid var(--linje); border-radius: 4px; background: rgba(234,242,255,.08); color: var(--linje); font: 600 11px var(--mono); cursor: pointer; white-space: nowrap; }
   .nytt-knapp:active { background: rgba(234,242,255,.25); }
   .etikett { font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dampad); }
-  .motiv { display: grid; grid-template-columns: repeat(11, minmax(0, 1fr)); gap: 4px; margin: 0 0 10px; }
+  .motivrad { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; }
+  .motiv { display: flex; gap: 6px; }
+  .motiv button { width: 44px; }
   .motiv button {
     position: relative; aspect-ratio: 1; padding: 0; overflow: hidden;
     border: 1.5px solid rgba(234,242,255,.5); border-radius: 4px; background: none; cursor: pointer;
@@ -123,7 +125,7 @@
     </div>
     <button class="nytt-knapp" id="nytt" type="button">Nytt</button>
   </div>
-  <div class="motiv" id="motivval" role="group" aria-label="Bild"></div>
+  <div class="motivrad"><span class="etikett">Bild</span><div class="motiv" id="motivval" role="group" aria-label="Bild"></div></div>
   <p class="tips" id="tips" aria-live="polite"></p>
 
   <div class="slut" id="slut" hidden>
@@ -142,7 +144,7 @@
       <li>Lägg tillbaka bitarna så att bilden blir hel. Siffrorna i hörnen visar ordningen, 1 uppe till vänster och hålet sist längst ner till höger.</li>
       <li>Tre storlekar: 3 × 3, 4 × 4 och 5 × 5. Varje gång blir det en ny blandning.</li>
       <li>Ingen tidsgräns. Klockan startar vid första draget och står still när du lämnar appen. Bästa tid och minst antal drag sparas för varje storlek.</li>
-      <li>Välj bild under storlekarna. Bilden kan bytas mitt i, brickorna ligger kvar där de är. Ett halvfärdigt pussel sparas för varje storlek.</li>
+      <li>Varje storlek har tre egna bilder och Jul. Bilden kan bytas mitt i, brickorna ligger kvar där de är. Ett halvfärdigt pussel sparas för varje storlek.</li>
     </ol>
   </details>
   <p class="kalla">Bilder: <a href="https://github.com/jdecked/twemoji">Twemoji</a>, CC-BY 4.0. Jul: Jenny Nyström, Tomte med julbock.</p>
@@ -152,25 +154,27 @@
 (function () {
   // Bilderna. "hel" fyller hela rutan och förstoras lite så att de rundade hörnen hamnar utanför.
   // De andra är en stor emoji på en färgad bakgrund som skiftar över hela brädet, så att ingen bricka blir tom.
+  // Varje storlek har tre egna bilder (n) och Jul, så att man bara har fyra att välja på.
+  // Enkla, stora former på 3 × 3, fler detaljer ju större brädet är.
   // Jul finns året runt, sist i raden, och väljs automatiskt en gång i december (som i Memory).
   var BILDER = [
-    { id: 'soluppgang', namn: 'Soluppgång', fil: '1f305.svg', skala: 110 },
-    { id: 'berg', namn: 'Soluppgång i bergen', fil: '1f304.svg', skala: 110 },
-    { id: 'park', namn: 'Nationalpark', fil: '1f3de.svg', skala: 110 },
-    { id: 'bro', namn: 'Bro i natten', fil: '1f309.svg', skala: 110 },
-    { id: 'manfest', namn: 'Månfest', fil: '1f391.svg', skala: 110 },
-    { id: 'pafagel', namn: 'Påfågel', fil: '1f99a.svg', skala: 86, bg: 'linear-gradient(135deg,#ffd36e,#ff7aa2 50%,#6a5acd)' },
-    { id: 'tiger', namn: 'Tiger', fil: '1f42f.svg', skala: 86, bg: 'linear-gradient(135deg,#7bd389,#2a9d8f 50%,#264653)' },
-    { id: 'fjaril', namn: 'Fjäril', fil: '1f98b.svg', skala: 86, bg: 'linear-gradient(135deg,#ffe29a,#ffa69e 50%,#b56576)' },
-    { id: 'vulkan', namn: 'Vulkan', fil: '1f30b.svg', skala: 86, bg: 'linear-gradient(135deg,#ffd166,#ef476f 50%,#540d6e)' },
-    { id: 'papegoja', namn: 'Papegoja', fil: '1f99c.svg', skala: 86, bg: 'linear-gradient(135deg,#caf0f8,#48cae4 50%,#023e8a)' },
+    { id: 'tiger', n: 3, namn: 'Tiger', fil: '1f42f.svg', skala: 86, bg: 'linear-gradient(135deg,#7bd389,#2a9d8f 50%,#264653)' },
+    { id: 'fjaril', n: 3, namn: 'Fjäril', fil: '1f98b.svg', skala: 86, bg: 'linear-gradient(135deg,#ffe29a,#ffa69e 50%,#b56576)' },
+    { id: 'soluppgang', n: 3, namn: 'Soluppgång', fil: '1f305.svg', skala: 110 },
+    { id: 'pafagel', n: 4, namn: 'Påfågel', fil: '1f99a.svg', skala: 86, bg: 'linear-gradient(135deg,#ffd36e,#ff7aa2 50%,#6a5acd)' },
+    { id: 'vulkan', n: 4, namn: 'Vulkan', fil: '1f30b.svg', skala: 86, bg: 'linear-gradient(135deg,#ffd166,#ef476f 50%,#540d6e)' },
+    { id: 'berg', n: 4, namn: 'Soluppgång i bergen', fil: '1f304.svg', skala: 110 },
+    { id: 'papegoja', n: 5, namn: 'Papegoja', fil: '1f99c.svg', skala: 86, bg: 'linear-gradient(135deg,#caf0f8,#48cae4 50%,#023e8a)' },
+    { id: 'park', n: 5, namn: 'Nationalpark', fil: '1f3de.svg', skala: 110 },
+    { id: 'bro', n: 5, namn: 'Bro i natten', fil: '1f309.svg', skala: 110 },
     { id: 'jul', namn: 'Jul', fil: 'tomte.jpg', skala: 100 }
   ];
+  function bilderFor(n) { return BILDER.filter(function (b) { return b.n === n || b.id === 'jul'; }); }
   var STORLEKAR = [3, 4, 5];
   function nyckel(n) { return 'samling-femton-' + n; }   // pågående parti per storlek
   var STORLEK_NYCKEL = 'samling-femton-storlek';         // senast spelade storlek
   var BAST_NYCKEL = 'samling-femton-bast';               // { '4': { tid: {tid, drag, datum}, drag: {tid, drag, datum} } }
-  var MOTIV_NYCKEL = 'samling-femton-motiv';             // { v, val, aktuell, julAr }
+  var MOTIV_NYCKEL = 'samling-femton-motiv';             // { v, val: { 3: id, 4: id, 5: id }, jul, julAr }
   var LOGG_NYCKEL = 'samling-resultat';
 
   var $ = function (id) { return document.getElementById(id); };
@@ -187,16 +191,23 @@
   }
 
   // ===== Bildval =====
-  // mv.val är den bild man själv har valt. I december visas Jul automatiskt en gång per år, utan att
-  // mv.val ändras. Väljer man något annat i december gäller det. 1 januari går det tillbaka till mv.val.
+  // mv.val[n] är den bild man själv har valt för storlek n (från början den första). I december visas Jul
+  // automatiskt en gång per år (mv.jul), utan att mv.val ändras. Väljer man något annat i december gäller
+  // det. 1 januari går det tillbaka till mv.val.
   var nu = new Date();
   var december = nu.getMonth() === 11;
   var mv = Samling.lasa(MOTIV_NYCKEL, null) || {};
-  if (!hittaBild(mv.val)) mv.val = 'soluppgang';
-  if (december && mv.julAr !== nu.getFullYear()) { mv.julAr = nu.getFullYear(); mv.aktuell = 'jul'; }
-  if (!december || !hittaBild(mv.aktuell)) mv.aktuell = mv.val;
+  if (!mv.val || typeof mv.val !== 'object') mv.val = {};
+  STORLEKAR.forEach(function (n) {
+    var ok = bilderFor(n).some(function (b) { return b.id === mv.val[n]; });
+    if (!ok) mv.val[n] = bilderFor(n)[0].id;
+  });
+  if (december && mv.julAr !== nu.getFullYear()) { mv.julAr = nu.getFullYear(); mv.jul = true; }
+  if (!december) mv.jul = false;
+  delete mv.aktuell;
   mv.v = Samling.DATAVERSION;
   Samling.spara(MOTIV_NYCKEL, mv);
+  function aktuell() { return mv.jul ? 'jul' : mv.val[N]; }
 
   // En hel bild som element: bakgrund och emoji (eller foto).
   function bildElement(b) {
@@ -292,7 +303,7 @@
   var element = [];   // bricka -> element
 
   function byggBradet() {
-    var b = hittaBild(mv.aktuell);
+    var b = hittaBild(aktuell());
     brade.textContent = '';
     brade.dataset.n = N;
     brade.style.setProperty('--n', N);
@@ -319,7 +330,7 @@
     if (gammal) gammal.remove();
     if (s.slut) {
       var hel = el('div', 'helbild');
-      hel.appendChild(bildElement(hittaBild(mv.aktuell)));
+      hel.appendChild(bildElement(hittaBild(aktuell())));
       brade.appendChild(hel);
     }
   }
@@ -336,13 +347,13 @@
     [].forEach.call($('storlekar').children, function (k) { k.setAttribute('aria-pressed', String(Number(k.dataset.n) === N)); });
     var rad = $('motivval');
     rad.textContent = '';
-    BILDER.forEach(function (b) {
+    bilderFor(N).forEach(function (b) {
       var k = el('button');
       k.type = 'button';
       k.dataset.motiv = b.id;
       k.title = b.namn;
       k.setAttribute('aria-label', b.namn);
-      k.setAttribute('aria-pressed', String(b.id === mv.aktuell));
+      k.setAttribute('aria-pressed', String(b.id === aktuell()));
       k.appendChild(bildElement(b));
       rad.appendChild(k);
     });
@@ -418,7 +429,7 @@
   function loggaResultat() {
     var logg = Samling.lasa(LOGG_NYCKEL, []);
     logg.push({ v: Samling.DATAVERSION, spel: 'femton', datum: Samling.idag(), storlek: N, tid: Math.round(s.tid),
-                drag: s.drag, motiv: mv.aktuell, orsak: s.slut });
+                drag: s.drag, motiv: aktuell(), orsak: s.slut });
     if (logg.length > 500) logg = logg.slice(-500);
     Samling.spara(LOGG_NYCKEL, logg);
   }
@@ -481,9 +492,10 @@
   // Byte av bild: bara bilden byts, brickorna ligger kvar.
   $('motivval').addEventListener('click', function (e) {
     var k = e.target.closest('button');
-    if (!k || k.dataset.motiv === mv.aktuell) return;
-    mv.aktuell = k.dataset.motiv;
-    mv.val = mv.aktuell;
+    if (!k || k.dataset.motiv === aktuell()) return;
+    var id = k.dataset.motiv;
+    if (id === 'jul' && december) mv.jul = true;
+    else { mv.jul = false; mv.val[N] = id; }
     Samling.spara(MOTIV_NYCKEL, mv);
     visaAllt();
   });
