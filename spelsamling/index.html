@@ -162,12 +162,12 @@
 
   function farg2048() {
     var v = [2, 4, 0, 8, 0, 16, 2, 0, 32, 64, 128, 4, 256, 512, 1024, 2048];
-    var f = { 0: 'rgba(255,255,255,.1)', 2: '#FFFFFF', 4: '#EEF3FA', 8: '#C7E2CF', 16: '#8FD3A8', 32: '#5FAF7E', 64: '#3E8A5E', 128: '#F6D66B', 256: '#F0A35E', 512: '#E0675A', 1024: '#B8463A', 2048: '#FFD66B' };
+    var f = { 0: 'rgba(255,255,255,.1)', 2: '#FFFFFF', 4: '#EEF3FA', 8: '#C7E2CF', 16: '#8FD3A8', 32: '#5FAF7E', 64: '#3E8A5E', 128: '#F6D66B', 256: '#F0A35E', 512: '#E0675A', 1024: '#B8463A', 2048: '#14233F' };
     var ut = '<rect width="100" height="100" rx="10" fill="#2C4A6E"/>';
     v.forEach(function (x, i) {
       var c = i % 4, r = Math.floor(i / 4);
       ut += '<rect x="' + (5 + c * 23.5) + '" y="' + (5 + r * 23.5) + '" width="20" height="20" rx="3" fill="' + f[x] + '"/>';
-      if (x) ut += '<text x="' + (15 + c * 23.5) + '" y="' + (18.5 + r * 23.5) + '" text-anchor="middle" font-family="Work Sans, sans-serif" font-weight="600" font-size="' + (x < 100 ? 9 : x < 1000 ? 7 : 5.5) + '" fill="' + (x >= 32 && x <= 64 || x >= 512 && x <= 1024 ? '#fff' : '#2F4A3A') + '">' + x + '</text>';
+      if (x) ut += '<text x="' + (15 + c * 23.5) + '" y="' + (18.5 + r * 23.5) + '" text-anchor="middle" font-family="Work Sans, sans-serif" font-weight="600" font-size="' + (x < 100 ? 9 : x < 1000 ? 7 : 5.5) + '" fill="' + (x === 2048 ? '#FFD66B' : x >= 32 && x <= 64 || x >= 512 && x <= 1024 ? '#fff' : '#2F4A3A') + '">' + x + '</text>';
     });
     return ut;
   }
