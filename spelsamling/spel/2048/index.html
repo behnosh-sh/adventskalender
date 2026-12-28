@@ -63,6 +63,7 @@
   .bricka.s3 { font-size: 10.5cqw; }
   .bricka.s4 { font-size: 8cqw; }
   .bricka.s5 { font-size: 6.5cqw; }
+  .bricka.s6 { font-size: 5.4cqw; }
   .bricka.ny { animation: fram .12s ease-out 50ms backwards; }
   .bricka.ihop { z-index: 2; animation: pop .14s ease-out 50ms backwards; }
   @keyframes fram { from { transform: scale(0); } to { transform: scale(1); } }
@@ -80,7 +81,12 @@
   .v512 { background: #E0675A; color: #fff; }
   .v1024 { background: #B8463A; color: #fff; }
   .v2048 { background: #14233F; color: #FFD66B; box-shadow: 0 0 18px 4px rgba(255,214,107,.7); }
-  .vstor { background: #2F4A3A; color: #FFD66B; box-shadow: 0 0 18px 4px rgba(255,214,107,.7); }
+  .vstor, .v4096, .v8192, .v16384, .v32768, .v65536, .v131072 { background: #2F4A3A; color: #FFD66B; box-shadow: 0 0 18px 4px rgba(255,214,107,.7); }
+  .v8192 { background: #5B3A8C; }
+  .v16384 { background: #8C2F5E; }
+  .v32768 { background: #1F6B78; }
+  .v65536 { background: #8A5A14; }
+  .v131072 { background: #0B0B12; }
 
   .slutlager {
     position: absolute;
@@ -301,7 +307,7 @@
 
   function brickElement(b, extra) {
     var siffror = String(b.v).length;
-    var e = el('div', 'bricka ' + (b.v <= 2048 ? 'v' + b.v : 'vstor') + (siffror > 2 ? ' s' + Math.min(siffror, 5) : '') + (extra ? ' ' + extra : ''), String(b.v));
+    var e = el('div', 'bricka ' + (b.v <= 131072 ? 'v' + b.v : 'vstor') + (siffror > 2 ? ' s' + Math.min(siffror, 6) : '') + (extra ? ' ' + extra : ''), String(b.v));
     element[b.id] = e;
     brade.appendChild(e);
     return e;
